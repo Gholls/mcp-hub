@@ -645,6 +645,7 @@ export function chartOption(
     case 'pie':
     case 'donut': {
       const items = itemData(mapped)
+      const showLabels = items.length <= 8
       return withOverrides(
         {
           ...base,
@@ -657,8 +658,16 @@ export function chartOption(
               center: ['50%', '46%'],
               data: items,
               itemStyle: { borderRadius: 6, borderColor: 'rgba(11,13,23,0.65)', borderWidth: 2 },
-              label: { show: items.length <= 8, formatter: '{b} {d}%', fontSize: 10 },
-              labelLine: { show: items.length <= 8 },
+              label: {
+                show: showLabels,
+                position: 'inside',
+                formatter: '{d}%',
+                fontSize: 10,
+                color: '#f8fafc',
+                textBorderColor: 'rgba(2,6,23,0.65)',
+                textBorderWidth: 2,
+              },
+              labelLine: { show: false },
             },
           ],
         },
