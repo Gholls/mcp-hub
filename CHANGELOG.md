@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Host theme adaptation**: widgets now apply the MCP host's `theme`, style variables and fonts through `applyDocumentTheme` / `applyHostStyleVariables` / `applyHostFonts`. A token layer maps the card palette to host colors, and charts switch between light and dark palettes, so cards blend into light hosts while keeping the default dark look on the open web.
 - **Data Cockpit** (`data-cockpit`): compose a multi-widget dashboard on a 12-column grid — 18 chart kinds, KPI stats, tables and notes — with layout separate from data. Widgets can fetch live rows through MCP `tools/call`, so datasets never pass through the conversation.
 - **Dataset** (`dataset`): turn a public CSV/JSON URL or pasted data into a typed table preview, parsed server-side behind the SSRF guard (512 KB / 2000 rows / 60 columns).
 - **Link Directory** (`link-nav`): turn a site list into a searchable, clickable navigation card — icons (emoji, image URL or data URI), names, descriptions and optional category groups, with a matching MCP tool.

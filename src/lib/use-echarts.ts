@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { init, type ECharts } from './echarts-slim.ts'
-import { withDarkTheme, type EChartsOption } from '@shared/calc/echarts.ts'
+import { withDarkTheme, withLightTheme, type EChartsOption } from '@shared/calc/echarts.ts'
+import { useDocumentTheme, type UiTheme } from './host-theme.ts'
+
+const PNG_BACKGROUND: Record<UiTheme, string> = { light: '#ffffff', dark: '#0b0d17' }
 
 export function useECharts(option: EChartsOption | undefined, onClick?: (params: unknown) => void) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
   const clickRef = useRef(onClick)
+  const theme = useDocumentTheme()
 
   useEffect(() => {
     clickRef.current = onClick
@@ -29,19 +33,25 @@ export function useECharts(option: EChartsOption | undefined, onClick?: (params:
   useEffect(() => {
     const chart = chartRef.current
     if (!chart || !option) return
-    chart.setOption(withDarkTheme(option), { notMerge: true, lazyUpdate: true })
+    chart.setOption(theme === 'light' ? withLightTheme(option) : withDarkTheme(option), {
+      notMerge: true,
+      lazyUpdate: true,
+    })
     chart.resize()
-  }, [option])
+  }, [option, theme])
 
-  const downloadPng = useCallback((name = 'chart') => {
-    const chart = chartRef.current
-    if (!chart) return
-    const url = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#0b0d17' })
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${name}.png`
-    link.click()
-  }, [])
+  const downloadPng = useCallback(
+    (name = 'chart') => {
+      const chart = chartRef.current
+      if (!chart) return
+      const url = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: PNG_BACKGROUND[theme] })
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${name}.png`
+      link.click()
+    },
+    [theme],
+  )
 
   return { ref: containerRef, downloadPng }
 }

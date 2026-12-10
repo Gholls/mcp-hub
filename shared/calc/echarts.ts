@@ -328,25 +328,58 @@ export function unsupportedChartTypes(option: EChartsOption): string[] {
   return summarizeOption(option).chartTypes.filter((type) => !supported.includes(type))
 }
 
+interface ChartPalette {
+  text: string
+  title: string
+  muted: string
+  tooltipBg: string
+  tooltipBorder: string
+  tooltipText: string
+  axisLine: string
+  splitLine: string
+}
+
+const DARK_PALETTE: ChartPalette = {
+  text: '#cbd5e1',
+  title: '#e5e7eb',
+  muted: '#94a3b8',
+  tooltipBg: 'rgba(15,23,42,0.95)',
+  tooltipBorder: 'rgba(255,255,255,0.12)',
+  tooltipText: '#e5e7eb',
+  axisLine: 'rgba(255,255,255,0.18)',
+  splitLine: 'rgba(255,255,255,0.08)',
+}
+
+const LIGHT_PALETTE: ChartPalette = {
+  text: '#334155',
+  title: '#0f172a',
+  muted: '#475569',
+  tooltipBg: 'rgba(255,255,255,0.98)',
+  tooltipBorder: 'rgba(15,23,42,0.14)',
+  tooltipText: '#0f172a',
+  axisLine: 'rgba(15,23,42,0.28)',
+  splitLine: 'rgba(15,23,42,0.08)',
+}
+
 /**
- * Merges dark-theme defaults into an option so charts are readable on the card.
+ * Merges a theme palette into an option so charts stay readable on the card.
  * User-provided values always win; only missing keys are filled.
  */
-export function withDarkTheme(option: EChartsOption): EChartsOption {
+function withChartPalette(option: EChartsOption, palette: ChartPalette): EChartsOption {
   const merged = structuredClone(option) as EChartsOption
 
   merged.backgroundColor ??= 'transparent'
   merged.textStyle = {
-    color: '#cbd5e1',
+    color: palette.text,
     fontFamily: 'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
     ...(isPlainObject(merged.textStyle) ? merged.textStyle : {}),
   }
 
   const tooltip = isPlainObject(merged.tooltip) ? merged.tooltip : {}
   merged.tooltip = {
-    backgroundColor: 'rgba(15,23,42,0.95)',
-    borderColor: 'rgba(255,255,255,0.12)',
-    textStyle: { color: '#e5e7eb' },
+    backgroundColor: palette.tooltipBg,
+    borderColor: palette.tooltipBorder,
+    textStyle: { color: palette.tooltipText },
     ...tooltip,
   }
 
@@ -354,7 +387,7 @@ export function withDarkTheme(option: EChartsOption): EChartsOption {
     if (merged[key] === undefined) continue
     const wrap = (obj: Record<string, unknown>) => ({
       ...obj,
-      textStyle: { color: '#94a3b8', ...(isPlainObject(obj.textStyle) ? obj.textStyle : {}) },
+      textStyle: { color: palette.muted, ...(isPlainObject(obj.textStyle) ? obj.textStyle : {}) },
     })
     merged[key] = Array.isArray(merged[key])
       ? (merged[key] as Record<string, unknown>[]).map(wrap)
@@ -364,15 +397,15 @@ export function withDarkTheme(option: EChartsOption): EChartsOption {
   const axisDefaults = (axis: Record<string, unknown>) => ({
     ...axis,
     axisLabel: {
-      color: '#94a3b8',
+      color: palette.muted,
       ...(isPlainObject(axis.axisLabel) ? axis.axisLabel : {}),
     },
     axisLine: {
-      lineStyle: { color: 'rgba(255,255,255,0.18)' },
+      lineStyle: { color: palette.axisLine },
       ...(isPlainObject(axis.axisLine) ? axis.axisLine : {}),
     },
     splitLine: {
-      lineStyle: { color: 'rgba(255,255,255,0.08)' },
+      lineStyle: { color: palette.splitLine },
       ...(isPlainObject(axis.splitLine) ? axis.splitLine : {}),
     },
   })
@@ -388,11 +421,19 @@ export function withDarkTheme(option: EChartsOption): EChartsOption {
     merged.title = {
       ...merged.title,
       textStyle: {
-        color: '#e5e7eb',
+        color: palette.title,
         ...(isPlainObject(merged.title.textStyle) ? merged.title.textStyle : {}),
       },
     }
   }
 
   return merged
+}
+
+export function withDarkTheme(option: EChartsOption): EChartsOption {
+  return withChartPalette(option, DARK_PALETTE)
+}
+
+export function withLightTheme(option: EChartsOption): EChartsOption {
+  return withChartPalette(option, LIGHT_PALETTE)
 }

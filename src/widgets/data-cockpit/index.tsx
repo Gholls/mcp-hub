@@ -377,7 +377,7 @@ export default function DataCockpitWidget({ locale, initial }: WidgetProps) {
   const note = hasSource ? d.mcpNote : d.inline
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(165deg,#161d2e_0%,#0e1421_58%,#0b1018_100%)] shadow-[0_22px_60px_-24px_rgba(0,0,0,0.95)]">
+    <div className="card-surface relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.95)]">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/70 to-transparent" />
 
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/8 bg-white/[0.04] px-4 py-3">
@@ -417,7 +417,7 @@ export default function DataCockpitWidget({ locale, initial }: WidgetProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-white/8 bg-black/25 px-4 py-2 text-[11px] text-slate-400">
+      <div className="flex items-center justify-between gap-3 border-t border-white/8 bg-white/[0.03] px-4 py-2 text-[11px] text-slate-400">
         <span className="min-w-0 truncate">
           {fill(d.widgets, { n: dashboard.widgets.length })} · {note}
         </span>

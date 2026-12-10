@@ -8,6 +8,7 @@ import {
   summarizeOption,
   unsupportedChartTypes,
   withDarkTheme,
+  withLightTheme,
 } from '../shared/calc/echarts.ts'
 
 describe('supported chart types', () => {
@@ -120,5 +121,23 @@ describe('withDarkTheme', () => {
     expect(axes).toHaveLength(2)
     expect(axes[0].axisLine).toBeTruthy()
     expect(axes[1].splitLine).toBeTruthy()
+  })
+})
+
+describe('withLightTheme', () => {
+  it('fills light defaults for axes, tooltip and title', () => {
+    const themed = withLightTheme({
+      xAxis: { type: 'category' },
+      tooltip: {},
+      title: { text: 'Revenue' },
+    })
+    expect((themed.xAxis as Record<string, unknown>).axisLabel).toMatchObject({ color: '#475569' })
+    expect(themed.tooltip).toMatchObject({ backgroundColor: 'rgba(255,255,255,0.98)' })
+    expect(themed.title).toMatchObject({ textStyle: { color: '#0f172a' } })
+  })
+
+  it('keeps user-provided values', () => {
+    const themed = withLightTheme({ textStyle: { color: '#123456' } })
+    expect(themed.textStyle).toMatchObject({ color: '#123456' })
   })
 })

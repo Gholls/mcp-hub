@@ -7,12 +7,14 @@ import {
   parseOption,
   unsupportedChartTypes,
   withDarkTheme,
+  withLightTheme,
   type EChartsOption,
 } from '@shared/calc/echarts.ts'
 import type { WidgetProps } from '../registry.ts'
 import { WidgetShell } from '../../components/ui.tsx'
 import CopyButton from '../../components/CopyButton.tsx'
 import { useMcp } from '../../lib/mcp-app.ts'
+import { useDocumentTheme } from '../../lib/host-theme.ts'
 import { readBoolean, readString } from '../params.ts'
 
 type Dict = Record<string, string>
@@ -62,6 +64,7 @@ export default function EChartsWidget({ locale, initial }: WidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
   const [sent, setSent] = useState(false)
+  const theme = useDocumentTheme()
 
   const title = readString(initial, 'title', '')
   const subtitle = readString(initial, 'subtitle', '')
@@ -130,14 +133,21 @@ export default function EChartsWidget({ locale, initial }: WidgetProps) {
   useEffect(() => {
     const chart = chartRef.current
     if (!chart || !activeOption) return
-    chart.setOption(withDarkTheme(activeOption), { notMerge: true, lazyUpdate: true })
+    chart.setOption(theme === 'light' ? withLightTheme(activeOption) : withDarkTheme(activeOption), {
+      notMerge: true,
+      lazyUpdate: true,
+    })
     chart.resize()
-  }, [activeOption])
+  }, [activeOption, theme])
 
   function exportPng() {
     const chart = chartRef.current
     if (!chart) return
-    const url = chart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#0b0d17' })
+    const url = chart.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: theme === 'light' ? '#ffffff' : '#0b0d17',
+    })
     const link = document.createElement('a')
     link.href = url
     link.download = 'echarts.png'

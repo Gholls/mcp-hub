@@ -1,11 +1,18 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-ink-950: #070a12;
-  --color-ink-900: #0b0f19;
-  --color-ink-800: #131826;
-  --color-ink-700: #1e2536;
-  --color-ink-600: #2a3348;
+  --color-ink-950: var(--color-background-primary, #070a12);
+  --color-ink-900: var(--color-background-secondary, #0b0f19);
+  --color-ink-800: var(--color-background-tertiary, #131826);
+  --color-ink-700: var(--color-border-secondary, #1e2536);
+  --color-ink-600: var(--color-border-primary, #2a3348);
+  --color-slate-100: var(--color-text-primary, #f1f5f9);
+  --color-slate-200: var(--color-text-primary, #e2e8f0);
+  --color-slate-300: var(--color-text-secondary, #cbd5e1);
+  --color-slate-400: var(--color-text-secondary, #94a3b8);
+  --color-slate-500: var(--color-text-tertiary, #64748b);
+  --color-slate-600: var(--color-text-tertiary, #475569);
+  --color-white: var(--color-text-primary, #ffffff);
   --color-brand-400: #818cf8;
   --color-brand-500: #6366f1;
   --color-brand-600: #4f46e5;
@@ -28,14 +35,25 @@ body {
   background:
     radial-gradient(1100px 560px at 50% -12%, rgba(99, 102, 241, 0.2), transparent 62%),
     radial-gradient(900px 520px at 100% -8%, rgba(34, 211, 238, 0.09), transparent 55%),
-    var(--color-ink-950);
-  color: #e5e7eb;
+    var(--color-background-primary, #070a12);
+  color: var(--color-text-primary, #e5e7eb);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
 body[data-embed='true'] {
-  background: var(--color-ink-950);
+  background: var(--color-background-primary, #070a12);
+}
+
+.card-surface {
+  background: var(
+    --color-background-secondary,
+    linear-gradient(165deg, #161d2e 0%, #0e1421 58%, #0b1018 100%)
+  );
+}
+
+[data-host-theme='light'] .text-ink-950 {
+  color: #0b0f19;
 }
 
 .md-preview {

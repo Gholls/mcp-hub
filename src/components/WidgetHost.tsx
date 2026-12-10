@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps'
 import type { Locale } from '@shared/types.ts'
 import { McpBridgeContext, useMcpApp } from '../lib/mcp-app.ts'
 import WidgetErrorBoundary from './WidgetErrorBoundary.tsx'
@@ -38,13 +39,18 @@ export default function WidgetHost({ widgetId, component: Widget, params, locale
   )
 
   useEffect(() => {
+    const theme = hostContext?.theme ?? 'dark'
+    const styles = hostContext?.styles
+    applyDocumentTheme(theme)
+    if (styles?.variables) applyHostStyleVariables(styles.variables)
+    if (styles?.css?.fonts) applyHostFonts(styles.css.fonts)
+    document.documentElement.dataset.hostTheme = theme
     document.documentElement.lang = locale
-    document.documentElement.dataset.hostTheme = hostContext?.theme ?? 'dark'
     document.body.dataset.embed = 'true'
     return () => {
       delete document.body.dataset.embed
     }
-  }, [locale, hostContext?.theme])
+  }, [locale, hostContext])
 
   return (
     <McpBridgeContext.Provider value={bridge}>
