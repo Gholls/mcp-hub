@@ -1182,6 +1182,150 @@ export const cssEffectsTool: ToolMeta = {
   },
 }
 
+export const dataCockpitTool: ToolMeta = {
+  id: 'data-cockpit',
+  name: 'Data Cockpit',
+  title: { en: 'Data Cockpit', zh: '数据驾驶舱' },
+  description: {
+    en: 'Compose a multi-widget dashboard on a grid: charts, KPI stats, tables and notes, each placed where you want.',
+    zh: '在网格上拼装多组件仪表盘：图表、KPI、表格与说明，位置和尺寸由你决定。',
+  },
+  mcpDescription:
+    'Render a dashboard made of many widgets on a 12-column grid. Use this instead of several separate chart calls when the user wants an overview, a cockpit, or several charts side by side. Inputs: `widgets` (array; each widget has `type` = chart | stat | table | markdown, an optional `chart` kind, `x`/`y`/`w`/`h` grid cells, `title`/`subtitle`, and either inline `data` or a `source`), plus optional `title`, `subtitle`, `cols` (1–24, default 12), `rowHeight` (32–240, default 88) and `gap` (0–40). Chart kinds: line, area, bar, scatter, pie, donut, radar, heatmap, gauge, funnel, sankey, treemap, candlestick, graph, tree, sunburst, boxplot, parallel. Prefer `source: { tool, args, path }` so the widget fetches data through MCP `tools/call` at runtime — the rows never travel through the conversation. Use `dataset` to preview a URL/CSV first if you need to learn its columns, then reference it by source. Fall back to inline `data` only for small series. Inline shapes: line/area/bar = { categories, series: [{ name, data }] }; pie/donut/funnel/gauge = { items: [{ name, value }] }; scatter = { points: [[x, y]] }; heatmap = { x, y, values: [[xIndex, yIndex, value]] }; sankey/graph = { nodes, links }; candlestick = { categories, candles: [[open, high, low, close]] }; radar = { indicators, series }; boxplot = { categories, rows }; parallel = { indicators, rows }; tree = { items } or { tree }. `map` binds dataset columns by role. When no widgets are supplied a demo dashboard is shown.',
+  category: 'Data',
+  icon: '🛰️',
+  tags: ['dashboard', 'chart', 'grid', 'kpi', 'data'],
+  status: 'stable',
+  embedPath: '/embed/data-cockpit',
+  pagePath: '/tools/data-cockpit',
+  examples: [
+    { en: 'Build an ops cockpit: revenue trend, traffic sources, SLA gauge and a top-pages table.', zh: '做一个运营驾驶舱：营收趋势、流量来源、SLA 仪表盘和热门页面表格。' },
+    { en: 'Put these four KPIs on top and the three charts below them.', zh: '把四个 KPI 放在顶部，三张图放在下面。' },
+  ],
+  inputSchema: {
+    type: 'object',
+    properties: {
+      title: { type: 'string', description: 'Dashboard title shown above the grid.' },
+      subtitle: { type: 'string', description: 'Small subtitle under the title.' },
+      cols: { type: 'integer', description: 'Grid columns (1–24). Default 12.', default: 12 },
+      rowHeight: { type: 'integer', description: 'Row height in pixels (32–240). Default 88.', default: 88 },
+      gap: { type: 'integer', description: 'Gap between cells in pixels (0–40). Default 12.', default: 12 },
+      widgets: {
+        type: 'array',
+        maxItems: 24,
+        description:
+          'Widgets to place on the grid. x/y/w/h are grid cells; when x/y are omitted the widget flows into the next free slot. Typical sizes: stat w3 h2, chart w6 h4, table w6 h5.',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', description: 'Stable id, used for dedupe.' },
+            type: { type: 'string', enum: ['chart', 'stat', 'table', 'markdown'], description: 'Widget kind. Inferred from the payload when omitted.' },
+            chart: {
+              type: 'string',
+              enum: [
+                'line',
+                'area',
+                'bar',
+                'scatter',
+                'pie',
+                'donut',
+                'radar',
+                'heatmap',
+                'gauge',
+                'funnel',
+                'sankey',
+                'treemap',
+                'candlestick',
+                'graph',
+                'tree',
+                'sunburst',
+                'boxplot',
+                'parallel',
+              ],
+              description: 'Chart type for `type: "chart"`. Default line.',
+            },
+            title: { type: 'string' },
+            subtitle: { type: 'string' },
+            x: { type: 'integer', description: 'Column offset (0-based). Omit to auto-flow.' },
+            y: { type: 'integer', description: 'Row offset (0-based). Omit to auto-flow.' },
+            w: { type: 'integer', description: 'Width in grid columns.' },
+            h: { type: 'integer', description: 'Height in grid rows.' },
+            value: { anyOf: [{ type: 'number' }, { type: 'string' }], description: 'Big number for a stat widget.' },
+            delta: { type: 'number', description: 'Change shown next to a stat, as a percentage.' },
+            prefix: { type: 'string', description: 'Text before a stat value, e.g. "$".' },
+            unit: { type: 'string', description: 'Text after a stat value, e.g. "%".' },
+            min: { type: 'number', description: 'Lower bound for gauge charts.' },
+            max: { type: 'number', description: 'Upper bound for gauge charts.' },
+            body: { type: 'string', description: 'Markdown body for a markdown widget.' },
+            data: {
+              type: 'object',
+              description: 'Inline data (small series only). Prefer `source` for anything fetched.',
+            },
+            source: {
+              type: 'object',
+              description: 'Fetch data at runtime through MCP tools/call instead of inlining it.',
+              properties: {
+                tool: { type: 'string', description: 'MCP tool name, e.g. "dataset".' },
+                args: { type: 'object', description: 'Arguments passed to the tool.' },
+                path: { type: 'string', description: 'Dot/bracket path into structuredContent, e.g. "dataset" or "data.items".' },
+              },
+              required: ['tool'],
+            },
+            map: {
+              type: 'object',
+              description: 'Binds dataset columns to chart roles: category, value (name or names), x, y, size, series, source, target, open, high, low, close.',
+            },
+            options: {
+              type: 'object',
+              description: 'Raw ECharts option fragment, deep-merged over the generated option for fine-tuning.',
+            },
+          },
+        },
+      },
+      locale: { type: 'string', enum: ['en', 'zh'], description: 'UI language. Match the language of the end user.', default: 'en' },
+    },
+  },
+}
+
+export const datasetTool: ToolMeta = {
+  id: 'dataset',
+  name: 'Dataset',
+  title: { en: 'Dataset', zh: '数据集' },
+  description: {
+    en: 'Fetch a CSV or JSON URL, or parse pasted data, into a normalized table with column types and a preview.',
+    zh: '抓取 CSV / JSON 链接或解析粘贴的数据，归一成带列类型与预览的表格。',
+  },
+  mcpDescription:
+    'Fetch or parse tabular data into a normalized dataset without spending conversation tokens on the rows. Inputs: `url` (public http/https CSV or JSON), or `csv` (pasted CSV/TSV text), or `json` (pasted JSON string/object); optional `path` (dot/bracket path into JSON, e.g. "data.items"), `format` (auto | csv | json) and `limit` (max rows, default and hard cap 2000). Returns `columns` [{ name, type }], a small `rows` preview, `total`, `truncated` and a one-line summary. The request is fetched server-side (SSRF-guarded), capped at 512 KB, 2000 rows and 60 columns. Call this first to learn a source\'s columns, then point a data-cockpit widget at it with `source: { tool: "dataset", args: { url }, path: "dataset" }`.',
+  category: 'Data',
+  icon: '🗃️',
+  tags: ['dataset', 'csv', 'json', 'table', 'data'],
+  status: 'stable',
+  embedPath: '/embed/dataset',
+  pagePath: '/tools/dataset',
+  examples: [
+    { en: 'Load this CSV URL and tell me its columns.', zh: '加载这个 CSV 链接，告诉我它有哪些列。' },
+    { en: 'Parse this pasted JSON into a table preview.', zh: '把这段 JSON 解析成表格预览。' },
+  ],
+  inputSchema: {
+    type: 'object',
+    properties: {
+      url: { type: 'string', description: 'Public http/https URL returning CSV or JSON.' },
+      csv: { type: 'string', description: 'Pasted CSV/TSV text; first row is the header.' },
+      json: { description: 'Pasted JSON (object, array or JSON string) to tabulate.' },
+      path: { type: 'string', description: 'Dot/bracket path into the JSON payload, e.g. "data.items" or "rows[0]".' },
+      format: { type: 'string', enum: ['auto', 'csv', 'json'], description: 'Force the input format; auto-detects by content type and first character.', default: 'auto' },
+      limit: { type: 'integer', description: 'Maximum rows to return (1–2000).', default: 2000 },
+      full: {
+        type: 'boolean',
+        description: 'Return every parsed row instead of the 40-row preview. The cockpit card sets this when it fetches through tools/call.',
+        default: false,
+      },
+      locale: { type: 'string', enum: ['en', 'zh'], description: 'UI language for the rendered card.', default: 'en' },
+    },
+  },
+}
+
 /**
  * The single source of truth for every tool shipped by mcp.gholl.com.
  *
@@ -1225,6 +1369,8 @@ export const TOOLS: ToolMeta[] = [
   reactionTestTool,
   typingTestTool,
   csvChartTool,
+  dataCockpitTool,
+  datasetTool,
   totpGeneratorTool,
   imageToBase64Tool,
   imageCompressorTool,

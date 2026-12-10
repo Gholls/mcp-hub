@@ -63,6 +63,12 @@ const VALID_CASES: Array<[string, Record<string, unknown>]> = [
   ['reaction-test', {}],
   ['typing-test', {}],
   ['csv-chart', { csv: 'week,clicks\n1,10\n2,25\n3,40' }],
+  ['data-cockpit', { title: 'Ops', widgets: [
+    { type: 'stat', title: 'Revenue', value: 42, delta: 5, x: 0, y: 0, w: 3, h: 2 },
+    { type: 'chart', chart: 'bar', x: 3, y: 0, w: 6, h: 4, data: { categories: ['a', 'b'], series: [{ name: 'S', data: [1, 2] }] } },
+    { type: 'table', x: 9, y: 0, w: 3, h: 4, data: { columns: ['K', 'V'], rows: [['a', 1]] } },
+  ] }],
+  ['dataset', { csv: 'name,value\nA,1\nB,2' }],
   ['totp-generator', { secret: 'JBSWY3DPEHPK3PXP', digits: 6, period: 30 }],
   ['image-to-base64', {}],
   ['image-compressor', {}],
@@ -129,6 +135,7 @@ describe('tool error contracts', () => {
     ['schema-viewer', {}, /json.*url|Provide either/i],
     ['dns-lookup', { name: 'not a domain' }, /Invalid domain name/i],
     ['conic-sections', { type: 'blobfish' }, /Invalid|unknown/i],
+    ['dataset', {}, /Provide url, csv or json/i],
   ]
 
   for (const [id, args, message] of REJECTS) {

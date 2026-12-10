@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Data Cockpit** (`data-cockpit`): compose a multi-widget dashboard on a 12-column grid — 18 chart kinds, KPI stats, tables and notes — with layout separate from data. Widgets can fetch live rows through MCP `tools/call`, so datasets never pass through the conversation.
+- **Dataset** (`dataset`): turn a public CSV/JSON URL or pasted data into a typed table preview, parsed server-side behind the SSRF guard (512 KB / 2000 rows / 60 columns).
 - **Link Directory** (`link-nav`): turn a site list into a searchable, clickable navigation card — icons (emoji, image URL or data URI), names, descriptions and optional category groups, with a matching MCP tool.
 - **Icon Logo Generator** (`icon-generator`): upload one logo and export a complete, platform-ready icon set (web/PWA, iOS, macOS, Android, Windows, Linux) with per-icon and ZIP downloads, plus an MCP path that returns one or many PNG icons from an image data URI or URL.
 

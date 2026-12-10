@@ -59,6 +59,15 @@ import {
   type RgbaImage,
 } from '../calc/icon.ts'
 import { normalizeNavDirectory } from '../calc/links.ts'
+import {
+  MAX_DATASET_BYTES,
+  MAX_DATASET_ROWS,
+  datasetFromJson,
+  datasetSummary,
+  parseDelimited,
+  type Dataset,
+} from '../calc/dataset.ts'
+import { dashboardSummary, demoDashboard, normalizeDashboard } from '../calc/dashboard.ts'
 import { bytesToBase64, decodeImageBytes } from './image-decode.ts'
 import { fetchPublic, parsePublicUrl } from './ssrf.ts'
 import { describe as describeStats, parseNumbers } from '../calc/stats.ts'
@@ -142,6 +151,64 @@ async function fetchJson(url: string): Promise<unknown> {
     } catch {
       throw new McpError(ErrorCode.InvalidParams, 'Response is not valid JSON')
     }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const DATASET_PREVIEW_ROWS = 40
+const FETCH_TEXT_TIMEOUT_MS = 10_000
+
+async function fetchText(
+  url: string,
+  accept: string,
+): Promise<{ text: string; contentType: string; truncated: boolean }> {
+  const parsed = await parsePublicUrl(url)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), FETCH_TEXT_TIMEOUT_MS)
+  try {
+    const response = await fetchPublic(parsed, {
+      signal: controller.signal,
+      headers: { Accept: accept, 'User-Agent': PROBE_USER_AGENT },
+    })
+    if (!response.ok) throw new McpError(ErrorCode.InvalidParams, `Fetch failed: HTTP ${response.status}`)
+    const contentType = response.headers.get('content-type') ?? ''
+    const declared = Number(response.headers.get('content-length') ?? '0')
+    if (declared > MAX_DATASET_BYTES) {
+      throw new McpError(ErrorCode.InvalidParams, `Response too large (>${MAX_DATASET_BYTES} bytes)`)
+    }
+
+    const reader = response.body?.getReader()
+    if (!reader) {
+      const text = await response.text()
+      return { text: text.slice(0, MAX_DATASET_BYTES), contentType, truncated: text.length > MAX_DATASET_BYTES }
+    }
+
+    const chunks: Uint8Array[] = []
+    let size = 0
+    let truncated = false
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (!value) continue
+      chunks.push(value)
+      size += value.byteLength
+      if (size >= MAX_DATASET_BYTES) {
+        truncated = true
+        await reader.cancel().catch(() => {})
+        break
+      }
+    }
+
+    const bytes = new Uint8Array(Math.min(size, MAX_DATASET_BYTES))
+    let offset = 0
+    for (const chunk of chunks) {
+      const take = Math.min(chunk.byteLength, bytes.byteLength - offset)
+      if (take <= 0) break
+      bytes.set(chunk.subarray(0, take), offset)
+      offset += take
+    }
+    return { text: new TextDecoder().decode(bytes), contentType, truncated }
   } finally {
     clearTimeout(timer)
   }
@@ -795,6 +862,77 @@ async function runTool(toolId: string, args: Record<string, unknown>) {
       return {
         summary: `${data.headers.length} columns, ${data.rows.length} rows.`,
         structured: { headers: data.headers, rowCount: data.rows.length, numericColumns: numericColumnIndexes(data) },
+      }
+    }
+    case 'dataset': {
+      const url = typeof args.url === 'string' ? args.url.trim() : ''
+      const csv = typeof args.csv === 'string' ? args.csv : ''
+      const jsonInput = args.json
+      const path = typeof args.path === 'string' ? args.path : undefined
+      const format = asEnum(args.format, ['auto', 'csv', 'json'], 'auto')
+      const limit = Math.min(MAX_DATASET_ROWS, Math.max(1, Math.round(asNumber(args.limit, MAX_DATASET_ROWS))))
+      const full = args.full === true
+
+      let dataset: Dataset | undefined
+      let sourceTruncated = false
+      let source = 'inline'
+
+      if (csv.trim() !== '') {
+        const text = csv.length > MAX_DATASET_BYTES ? csv.slice(0, MAX_DATASET_BYTES) : csv
+        sourceTruncated = text.length < csv.length
+        dataset = parseDelimited(text)
+        source = 'csv'
+      } else if (jsonInput !== undefined && jsonInput !== null && !(typeof jsonInput === 'string' && jsonInput.trim() === '')) {
+        let value: unknown = jsonInput
+        if (typeof jsonInput === 'string') {
+          try {
+            value = JSON.parse(jsonInput)
+          } catch {
+            throw new McpError(ErrorCode.InvalidParams, 'json must be valid JSON')
+          }
+        }
+        dataset = datasetFromJson(value, path)
+        source = 'json'
+      } else if (url !== '') {
+        const fetched = await fetchText(url, 'text/csv, text/tab-separated-values, application/json, text/plain;q=0.8, */*;q=0.5')
+        sourceTruncated = fetched.truncated
+        const looksJson = /json/i.test(fetched.contentType) || /^[\s\uFEFF]*[[{]/.test(fetched.text)
+        const kind = format === 'auto' ? (looksJson ? 'json' : 'csv') : format
+        if (kind === 'json') {
+          let value: unknown
+          try {
+            value = JSON.parse(fetched.text)
+          } catch {
+            throw new McpError(ErrorCode.InvalidParams, 'Response is not valid JSON')
+          }
+          dataset = datasetFromJson(value, path)
+        } else {
+          dataset = parseDelimited(fetched.text)
+        }
+        source = url
+      }
+
+      if (!dataset) throw new McpError(ErrorCode.InvalidParams, 'Provide url, csv or json with a tabular shape')
+      if (dataset.columns.length === 0) throw new McpError(ErrorCode.InvalidParams, 'No columns could be parsed from the input')
+
+      const capped: Dataset =
+        dataset.rows.length > limit ? { ...dataset, rows: dataset.rows.slice(0, limit), truncated: true } : dataset
+      const rows = full ? capped.rows : capped.rows.slice(0, DATASET_PREVIEW_ROWS)
+      const preview = !full && rows.length < capped.rows.length
+      const result: Dataset = { ...capped, rows, truncated: capped.truncated || sourceTruncated }
+
+      return {
+        summary: `${datasetSummary(result)}${preview ? ' · preview' : ''} from ${source}.`,
+        structured: { dataset: result, columns: result.columns, preview, source },
+      }
+    }
+    case 'data-cockpit': {
+      const locale = args.locale === 'zh' ? 'zh' : 'en'
+      const dashboard = normalizeDashboard(args.dashboard ?? args.spec ?? args)
+      const resolved = dashboard.widgets.length > 0 ? dashboard : demoDashboard(locale)
+      return {
+        summary: dashboardSummary(resolved),
+        structured: { dashboard: resolved, widgetCount: resolved.widgets.length, demo: dashboard.widgets.length === 0 },
       }
     }
     case 'totp-generator': {

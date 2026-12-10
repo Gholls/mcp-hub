@@ -34,13 +34,15 @@ SEO landing page, the sandboxed embed, and the MCP server + discovery document.
 
 ## Tools
 
-> The live catalogue has **43 cards across 13 categories** (Culture, Data, Design, Developer, Education, Everyday, Finance, Games, Infrastructure, Math, Monitoring, Security, Text). See the gallery at https://mcp.gholl.com or the
+> The live catalogue has **45 cards across 13 categories** (Culture, Data, Design, Developer, Education, Everyday, Finance, Games, Infrastructure, Math, Monitoring, Security, Text). See the gallery at https://mcp.gholl.com or the
 > machine-readable list at https://mcp.gholl.com/.well-known/mcp.json. Full list:
 
 | id | Tool | Category | What it does |
 | --- | --- | --- | --- |
 | `chrono-energy` | BaZi Chrono-Energy Wheel | Culture | Compute the Four Pillars (BaZi) from a birth date/time and explore the five-element energy wheel and luck cycles. |
 | `csv-chart` | CSV to Chart | Data | Chart a CSV instantly (bar or line). |
+| `data-cockpit` | Data Cockpit | Data | Compose a multi-widget dashboard on a grid — charts, KPIs, tables and notes — with data fetched live through MCP `tools/call`. |
+| `dataset` | Dataset | Data | Fetch a CSV/JSON URL or parse pasted data into a typed table preview. |
 | `echarts` | ECharts Data Visualization | Data | Render interactive Apache ECharts charts from an ECharts option — line, bar, pie, radar, scatter, sankey and more. |
 | `schema-viewer` | JSON-LD / Schema Viewer | Data | Inspect, validate and explore structured JSON / JSON-LD with a collapsible tree, syntax checks and JSON-LD detection. |
 | `statistics` | Statistics | Data | Mean, median, standard deviation and a histogram for a data set. |

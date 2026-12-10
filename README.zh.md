@@ -26,12 +26,14 @@
 
 ## 工具
 
-> 线上共 **43 张卡片、13 个分类**（Culture、Data、Design、Developer、Education、Everyday、Finance、Games、Infrastructure、Math、Monitoring、Security、Text）。展厅见 https://mcp.gholl.com ，机器可读列表见 https://mcp.gholl.com/.well-known/mcp.json 。完整列表：
+> 线上共 **45 张卡片、13 个分类**（Culture、Data、Design、Developer、Education、Everyday、Finance、Games、Infrastructure、Math、Monitoring、Security、Text）。展厅见 https://mcp.gholl.com ，机器可读列表见 https://mcp.gholl.com/.well-known/mcp.json 。完整列表：
 
 | id | 工具 | 分类 | 作用 |
 | --- | --- | --- | --- |
 | `chrono-energy` | 玄学八字与 Chrono 能量盘 | Culture | 根据出生年月日时推算八字四柱，可视化五行能量分布与人生大运。 |
 | `csv-chart` | CSV 出图 | Data | 粘贴 CSV 立即出图（柱状/折线）。 |
+| `data-cockpit` | 数据驾驶舱 | Data | 在网格上拼装多组件仪表盘——图表、KPI、表格与说明，数据通过 MCP `tools/call` 实时拉取。 |
+| `dataset` | 数据集 | Data | 抓取 CSV / JSON 链接或解析粘贴数据，生成带列类型的表格预览。 |
 | `echarts` | ECharts 数据可视化 | Data | 用标准 ECharts option 渲染交互式图表——折线、柱状、饼图、雷达、散点、桑基图等。 |
 | `schema-viewer` | JSON-LD / Schema 可视化 | Data | 用可折叠树视图检查、校验并浏览结构化 JSON / JSON-LD，提供语法检查与 JSON-LD 识别。 |
 | `statistics` | 统计 | Data | 一组数据的均值、中位数、标准差与直方图。 |
