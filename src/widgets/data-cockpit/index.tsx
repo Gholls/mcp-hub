@@ -165,7 +165,7 @@ function TableCard({ widget, data, locale }: { widget: DashboardWidget; data: un
           </thead>
           <tbody>
             {rows.map((row, rowIndex) => (
-              <tr key={rowIndex} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
+              <tr key={rowIndex} className="border-b border-white/5 last:border-0 odd:bg-white/[0.02] hover:bg-white/[0.04]">
                 {row.map((cell, cellIndex) => (
                   <td key={cellIndex} className="whitespace-nowrap px-2 py-1 tabular-nums text-slate-300">
                     {cellText(cell)}
@@ -207,25 +207,62 @@ function MarkdownBody({ body, empty }: { body?: string; empty: string }) {
   )
 }
 
+function Sparkline({ values, tone }: { values: number[]; tone: string }) {
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  const step = 100 / (values.length - 1)
+  const points = values
+    .map((value, index) => `${(index * step).toFixed(2)},${(28 - ((value - min) / span) * 24).toFixed(2)}`)
+    .join(' ')
+
+  return (
+    <svg
+      viewBox="0 0 100 32"
+      preserveAspectRatio="none"
+      className={`h-7 w-20 shrink-0 ${tone}`}
+      aria-hidden="true"
+    >
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}
+
 function StatBody({ widget, data }: { widget: DashboardWidget; data: unknown }) {
   const value = statValue(widget, data)
   const delta = widget.delta
   const tone = delta === undefined ? '' : delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-rose-400' : 'text-slate-400'
   const arrow = delta === undefined ? '' : delta > 0 ? '▲' : delta < 0 ? '▼' : '■'
+  const spark = widget.spark
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-center">
+    <div className="flex min-h-0 flex-1 flex-col justify-center gap-1">
       <div className="flex items-baseline gap-1">
         {widget.prefix ? <span className="shrink-0 text-sm text-slate-400">{widget.prefix}</span> : null}
         <span className="truncate font-mono text-2xl font-semibold tabular-nums text-white">{value}</span>
         {widget.unit ? <span className="shrink-0 text-xs text-slate-400">{widget.unit}</span> : null}
       </div>
-      {delta !== undefined ? (
-        <div className={`mt-1 flex items-center gap-1 text-[11px] font-medium ${tone}`}>
-          <span aria-hidden="true">{arrow}</span>
-          <span>{Math.abs(delta)}%</span>
-        </div>
-      ) : null}
+      <div className="flex items-end justify-between gap-2">
+        {delta !== undefined ? (
+          <div className={`flex items-center gap-1 text-[11px] font-medium ${tone}`}>
+            <span aria-hidden="true">{arrow}</span>
+            <span>{Math.abs(delta)}%</span>
+          </div>
+        ) : (
+          <span />
+        )}
+        {spark && spark.length >= 2 ? (
+          <Sparkline values={spark} tone={delta === undefined ? 'text-brand-400/70' : delta >= 0 ? 'text-emerald-400/80' : 'text-rose-400/80'} />
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -344,12 +381,13 @@ function CockpitCard({ widget, locale }: { widget: DashboardWidget; locale: Loca
     <section
       aria-label={widget.title ?? typeLabel(widget.type, d)}
       aria-busy={fetchState.status === 'loading'}
-      className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-ink-900/50 p-3"
+      className="relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-ink-900/50 p-3 transition-colors hover:border-white/20"
       style={{
         gridColumn: `${widget.x + 1} / span ${widget.w}`,
         gridRow: `${widget.y + 1} / span ${widget.h}`,
       }}
     >
+      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-brand-400/50 via-accent-400/25 to-transparent" />
       <header className="flex shrink-0 items-start justify-between gap-2">
         <div className="min-w-0">
           <h4 className="truncate text-xs font-semibold text-slate-100">{widget.title ?? typeLabel(widget.type, d)}</h4>

@@ -223,12 +223,12 @@ describe('chartOption', () => {
     expect(line[0]).toMatchObject({ type: 'line', name: 'revenue', data: [120, 180] })
 
     const area = seriesOf(chartOption('area', mapped))
-    expect(recordOf(area[0]?.areaStyle)).toMatchObject({ opacity: 0.16 })
+    expect(recordOf(area[0]?.areaStyle)).toMatchObject({ opacity: 0.24 })
 
     const bar = chartOption('bar', mapped, { grid: { left: 44 } })
     expect(seriesOf(bar)[0]).toMatchObject({ type: 'bar' })
     expect(recordOf(bar.grid).left).toBe(44)
-    expect(recordOf(bar.grid).bottom).toBe(6)
+    expect(recordOf(bar.grid).bottom).toBe(8)
   })
 
   it('builds pie and donut radius variants', () => {
@@ -283,6 +283,36 @@ describe('datasetToMapped', () => {
   it('maps datasets for chart kinds', () => {
     expect(datasetToMapped('line', sales)).toMatchObject({ kind: 'xy' })
     expect(datasetToMapped('donut', sales)).toMatchObject({ kind: 'items' })
+  })
+})
+
+describe('spark series', () => {
+  it('keeps numeric spark points and caps the length', () => {
+    const long = Array.from({ length: 60 }, (_, index) => index)
+    const dashboard = normalizeDashboard({
+      widgets: [{ id: 's', type: 'stat', value: 1, spark: [...long, Number.NaN] }],
+    })
+    expect(dashboard.widgets[0]?.spark).toHaveLength(48)
+    expect(dashboard.widgets[0]?.spark?.at(-1)).toBe(59)
+  })
+
+  it('drops non-arrays and single points', () => {
+    const dashboard = normalizeDashboard({
+      widgets: [
+        { id: 'a', type: 'stat', value: 1, spark: 'nope' },
+        { id: 'b', type: 'stat', value: 2, spark: [5] },
+      ],
+    })
+    expect(dashboard.widgets[0]?.spark).toBeUndefined()
+    expect(dashboard.widgets[1]?.spark).toBeUndefined()
+  })
+
+  it('ships sparks with every demo stat', () => {
+    for (const locale of ['en', 'zh'] as const) {
+      for (const widget of demoDashboard(locale).widgets.filter((entry) => entry.type === 'stat')) {
+        expect(widget.spark?.length).toBeGreaterThanOrEqual(2)
+      }
+    }
   })
 })
 

@@ -1,4 +1,6 @@
 import { TOOLS } from '../tools.ts'
+import { SKILLS } from '../skills.ts'
+import { SKILLS_EXTENSION, skillMarkdownUri } from './skills.ts'
 import { SITE_ORIGIN } from '../types.ts'
 
 export const RESOURCE_MIME_TYPE = 'text/html;profile=mcp-app'
@@ -38,6 +40,13 @@ export function buildDiscoveryDocument() {
     transport: 'streamable-http',
     endpoint: `${SITE_ORIGIN}/mcp`,
     mimeType: RESOURCE_MIME_TYPE,
+    capabilities: { tools: {}, resources: {}, extensions: { [SKILLS_EXTENSION]: {} } },
+    skills: SKILLS.map((skill) => ({
+      uri: skillMarkdownUri(skill.name),
+      name: skill.name,
+      description: skill.description,
+      files: skill.files.map((file) => `skill://${skill.name}/${file.path}`),
+    })),
     tools,
   }
 }
@@ -74,6 +83,7 @@ export function buildLlmsTxt(): string {
     '- Languages: English and Chinese — pass `{"locale": "zh"}` to any tool to get the Chinese UI card.',
     `- Discovery document: ${SITE_ORIGIN}/.well-known/mcp.json`,
     '- UI delivered as MCP Apps resources (`text/html;profile=mcp-app`) via `resources/read`.',
+    '- Agent skills are served over MCP (`skills/list`, `skills/get`, `skill://…` resources).',
     `- Source code: https://github.com/Gholls/mcp-hub`,
     `- Directory listing: ${DIRECTORY_LISTINGS.glama}`,
     '',

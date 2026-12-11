@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { createMcpServer, type AppHtmlResolver } from '../shared/mcp/server.ts'
+import { SKILLS } from '../shared/skills.ts'
 import { TOOLS } from '../shared/tools.ts'
 
 const APP_HTML = '<!doctype html><html><head><title>widget</title></head><body>ok</body></html>'
@@ -68,10 +69,13 @@ describe('MCP server', () => {
     expect(content.text).toBe('https://mcp.gholl.com/embed/vram-calc')
   })
 
-  it('lists resources for every tool', async () => {
+  it('lists resources for every tool and skill file', async () => {
     const { client } = await setup(withHtml)
     const resources = await client.listResources()
-    expect(resources.resources).toHaveLength(TOOLS.length)
+    const skillFiles = SKILLS.reduce((total, skill) => total + skill.files.length, 0)
+    expect(resources.resources).toHaveLength(TOOLS.length + skillFiles)
+    const uris = resources.resources.map((resource) => resource.uri)
+    for (const tool of TOOLS) expect(uris).toContain(`ui://gholl/${tool.id}`)
   })
 
   it('errors on unknown tools', async () => {

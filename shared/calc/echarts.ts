@@ -332,33 +332,48 @@ interface ChartPalette {
   text: string
   title: string
   muted: string
+  strongText: string
+  surface: string
   tooltipBg: string
   tooltipBorder: string
   tooltipText: string
   axisLine: string
   splitLine: string
+  track: string
+  progress: [string, string]
+  radarBands: [string, string]
 }
 
 const DARK_PALETTE: ChartPalette = {
   text: '#cbd5e1',
   title: '#e5e7eb',
   muted: '#94a3b8',
+  strongText: '#f1f5f9',
+  surface: '#0b1018',
   tooltipBg: 'rgba(15,23,42,0.95)',
   tooltipBorder: 'rgba(255,255,255,0.12)',
   tooltipText: '#e5e7eb',
   axisLine: 'rgba(255,255,255,0.18)',
   splitLine: 'rgba(255,255,255,0.08)',
+  track: 'rgba(148,163,184,0.22)',
+  progress: ['#22d3ee', '#818cf8'],
+  radarBands: ['rgba(148,163,184,0.07)', 'rgba(148,163,184,0.03)'],
 }
 
 const LIGHT_PALETTE: ChartPalette = {
   text: '#334155',
   title: '#0f172a',
   muted: '#475569',
+  strongText: '#0f172a',
+  surface: '#ffffff',
   tooltipBg: 'rgba(255,255,255,0.98)',
   tooltipBorder: 'rgba(15,23,42,0.14)',
   tooltipText: '#0f172a',
   axisLine: 'rgba(15,23,42,0.28)',
   splitLine: 'rgba(15,23,42,0.08)',
+  track: 'rgba(15,23,42,0.10)',
+  progress: ['#0891b2', '#6366f1'],
+  radarBands: ['rgba(15,23,42,0.04)', 'rgba(15,23,42,0.02)'],
 }
 
 /**
@@ -383,7 +398,7 @@ function withChartPalette(option: EChartsOption, palette: ChartPalette): ECharts
     ...tooltip,
   }
 
-  for (const key of ['legend', 'radar'] as const) {
+  for (const key of ['legend'] as const) {
     if (merged[key] === undefined) continue
     const wrap = (obj: Record<string, unknown>) => ({
       ...obj,
@@ -392,6 +407,78 @@ function withChartPalette(option: EChartsOption, palette: ChartPalette): ECharts
     merged[key] = Array.isArray(merged[key])
       ? (merged[key] as Record<string, unknown>[]).map(wrap)
       : wrap(merged[key] as Record<string, unknown>)
+  }
+
+  if (isPlainObject(merged.radar)) {
+    const radar = merged.radar
+    merged.radar = {
+      ...radar,
+      axisName: {
+        color: palette.muted,
+        ...(isPlainObject(radar.axisName) ? radar.axisName : {}),
+      },
+      axisLine: {
+        lineStyle: { color: palette.axisLine },
+        ...(isPlainObject(radar.axisLine) ? radar.axisLine : {}),
+      },
+      splitLine: {
+        lineStyle: { color: palette.splitLine },
+        ...(isPlainObject(radar.splitLine) ? radar.splitLine : {}),
+      },
+      splitArea: {
+        areaStyle: { color: palette.radarBands },
+        ...(isPlainObject(radar.splitArea) ? radar.splitArea : {}),
+      },
+    }
+  }
+
+  if (merged.visualMap !== undefined) {
+    const wrap = (obj: Record<string, unknown>) => ({
+      ...obj,
+      textStyle: { color: palette.muted, ...(isPlainObject(obj.textStyle) ? obj.textStyle : {}) },
+    })
+    merged.visualMap = Array.isArray(merged.visualMap)
+      ? (merged.visualMap as Record<string, unknown>[]).map(wrap)
+      : wrap(merged.visualMap as Record<string, unknown>)
+  }
+
+  const seriesList = Array.isArray(merged.series) ? merged.series : []
+  for (const entry of seriesList) {
+    if (!isPlainObject(entry)) continue
+    if (entry.type === 'pie') {
+      const itemStyle = isPlainObject(entry.itemStyle) ? entry.itemStyle : {}
+      entry.itemStyle = { borderColor: palette.surface, ...itemStyle }
+    }
+    if (entry.type === 'gauge') {
+      const axisLine = isPlainObject(entry.axisLine) ? entry.axisLine : {}
+      const lineStyle = isPlainObject(axisLine.lineStyle) ? axisLine.lineStyle : {}
+      entry.axisLine = { ...axisLine, lineStyle: { width: 10, color: [[1, palette.track]], ...lineStyle } }
+      entry.detail = {
+        color: palette.strongText,
+        fontWeight: 600,
+        ...(isPlainObject(entry.detail) ? entry.detail : {}),
+      }
+      entry.title = { color: palette.muted, ...(isPlainObject(entry.title) ? entry.title : {}) }
+      const progress = isPlainObject(entry.progress) ? entry.progress : {}
+      const itemStyle = isPlainObject(progress.itemStyle) ? progress.itemStyle : {}
+      entry.progress = {
+        ...progress,
+        itemStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: palette.progress.map((color, index) => ({
+              offset: index / (palette.progress.length - 1),
+              color,
+            })),
+          },
+          ...itemStyle,
+        },
+      }
+    }
   }
 
   const axisDefaults = (axis: Record<string, unknown>) => ({

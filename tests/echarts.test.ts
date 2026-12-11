@@ -140,4 +140,29 @@ describe('withLightTheme', () => {
     const themed = withLightTheme({ textStyle: { color: '#123456' } })
     expect(themed.textStyle).toMatchObject({ color: '#123456' })
   })
+
+  it('themes gauge, radar, visualMap and pie chrome', () => {
+    const themed = withLightTheme({
+      visualMap: { min: 0, max: 1 },
+      radar: { indicator: [{ name: 'a' }] },
+      series: [
+        { type: 'gauge', data: [{ value: 1 }] },
+        { type: 'pie', data: [{ name: 'a', value: 1 }] },
+      ],
+    })
+    const series = themed.series as Record<string, unknown>[]
+    const gauge = series[0] as Record<string, Record<string, unknown>>
+    expect(gauge.detail).toMatchObject({ color: '#0f172a' })
+    expect(gauge.axisLine.lineStyle).toMatchObject({ color: [[1, 'rgba(15,23,42,0.10)']] })
+    const radar = themed.radar as Record<string, Record<string, unknown>>
+    expect(radar.splitArea.areaStyle).toMatchObject({ color: ['rgba(15,23,42,0.04)', 'rgba(15,23,42,0.02)'] })
+    expect(radar.axisName).toMatchObject({ color: '#475569' })
+    expect(themed.visualMap).toMatchObject({ textStyle: { color: '#475569' } })
+    expect((series[1] as Record<string, Record<string, unknown>>).itemStyle).toMatchObject({ borderColor: '#ffffff' })
+  })
+
+  it('keeps a user-provided gauge detail color', () => {
+    const themed = withLightTheme({ series: [{ type: 'gauge', detail: { color: '#ff0000' } }] })
+    expect((themed.series as Record<string, Record<string, unknown>>[])[0].detail).toMatchObject({ color: '#ff0000' })
+  })
 })

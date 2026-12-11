@@ -1252,6 +1252,11 @@ export const dataCockpitTool: ToolMeta = {
             h: { type: 'integer', description: 'Height in grid rows.' },
             value: { anyOf: [{ type: 'number' }, { type: 'string' }], description: 'Big number for a stat widget.' },
             delta: { type: 'number', description: 'Change shown next to a stat, as a percentage.' },
+            spark: {
+              type: 'array',
+              items: { type: 'number' },
+              description: 'Small trend series drawn under a stat value (2-48 numbers).',
+            },
             prefix: { type: 'string', description: 'Text before a stat value, e.g. "$".' },
             unit: { type: 'string', description: 'Text after a stat value, e.g. "%".' },
             min: { type: 'number', description: 'Lower bound for gauge charts.' },

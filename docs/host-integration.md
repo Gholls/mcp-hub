@@ -148,6 +148,51 @@ Key facts:
 
 ---
 
+## 3b. Optional — Agent Skills (SEP-2640)
+
+The server also exposes **Agent Skills** through the official
+`io.modelcontextprotocol/skills` extension. A skill is a directory of Markdown
+files (`SKILL.md` + references) served as ordinary resources under `skill://`.
+
+The `initialize` result advertises it:
+
+```json
+{
+  "capabilities": {
+    "resources": {},
+    "extensions": { "io.modelcontextprotocol/skills": {} }
+  }
+}
+```
+
+Two methods are implemented:
+
+| Method | Params | Returns |
+| --- | --- | --- |
+| `skills/list` | `{}` | every skill's `uri`, `frontmatter`, and a `resources` manifest with `sha256:` digests |
+| `skills/get` | `{ "uri": "skill://compose-dashboard/SKILL.md" }` | one skill entry, even if omitted from a listing |
+
+```bash
+# discover
+curl -s -X POST https://mcp.gholl.com/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":5,"method":"skills/list","params":{}}'
+
+# read the instructions (ordinary resource read)
+curl -s -X POST https://mcp.gholl.com/mcp \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":6,"method":"resources/read",
+       "params":{"uri":"skill://compose-dashboard/SKILL.md"}}'
+```
+
+Hosts that do not implement the extension can ignore `skill://` resources;
+they are listed by `resources/list` like any other resource. The catalog is also
+published in `/.well-known/mcp.json` under `skills`.
+
+---
+
 ## 4. L2 — the MCP Apps postMessage bridge
 
 The widget expects the host to speak the **MCP Apps** protocol over

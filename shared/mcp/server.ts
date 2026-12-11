@@ -69,6 +69,7 @@ import {
 } from '../calc/dataset.ts'
 import { dashboardSummary, demoDashboard, normalizeDashboard } from '../calc/dashboard.ts'
 import { bytesToBase64, decodeImageBytes } from './image-decode.ts'
+import { SKILLS_EXTENSION, SKILL_MIME_TYPE, readSkillFile, skillResources } from './skills.ts'
 import { fetchPublic, parsePublicUrl } from './ssrf.ts'
 import { describe as describeStats, parseNumbers } from '../calc/stats.ts'
 import { paletteFrom } from '../calc/palette.ts'
@@ -1147,7 +1148,11 @@ export function createMcpServer(
   resolveAppHtml?: AppHtmlResolver,
 ): Server {
   const server = new Server(SERVER_INFO, {
-    capabilities: { tools: {}, resources: {} },
+    capabilities: {
+      tools: {},
+      resources: {},
+      extensions: { [SKILLS_EXTENSION]: {} },
+    },
     instructions:
       'Interactive micro-tools by gholl.com. Each tool returns a UI resource that hosts should render as a sandboxed iframe, plus structured content for non-UI clients.',
   })
@@ -1190,16 +1195,26 @@ export function createMcpServer(
   })
 
   server.setRequestHandler(ListResourcesRequestSchema, async () => ({
-    resources: TOOLS.map((tool) => ({
-      uri: resourceUri(tool.id),
-      name: tool.name,
-      description: tool.description.en,
-      mimeType: RESOURCE_MIME,
-      _meta: RESOURCE_UI_META,
-    })),
+    resources: [
+      ...TOOLS.map((tool) => ({
+        uri: resourceUri(tool.id),
+        name: tool.name,
+        description: tool.description.en,
+        mimeType: RESOURCE_MIME,
+        _meta: RESOURCE_UI_META,
+      })),
+      ...skillResources(),
+    ],
   }))
 
   server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+    const skillFile = readSkillFile(request.params.uri)
+    if (skillFile) {
+      return {
+        contents: [{ uri: request.params.uri, mimeType: SKILL_MIME_TYPE, text: skillFile.file.content }],
+      }
+    }
+
     const toolId = toolIdFromUri(request.params.uri)
     const tool = toolId ? getTool(toolId) : undefined
     if (!tool) {

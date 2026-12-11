@@ -65,6 +65,7 @@ export interface DashboardWidget {
   h: number
   value?: string | number
   delta?: number
+  spark?: number[]
   prefix?: string
   unit?: string
   min?: number
@@ -133,6 +134,14 @@ function asArray(value: unknown): unknown[] | undefined {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
+}
+
+function normalizeSpark(value: unknown): number[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const points = value
+    .map((entry) => num(entry))
+    .filter((entry): entry is number => entry !== undefined)
+  return points.length >= 2 ? points.slice(-48) : undefined
 }
 
 function num(value: unknown): number | undefined {
@@ -283,6 +292,7 @@ export function normalizeDashboard(input: unknown): Dashboard {
       h,
       ...(object.value !== undefined && (typeof object.value === 'string' || typeof object.value === 'number') ? { value: object.value } : {}),
       ...(num(object.delta) !== undefined ? { delta: num(object.delta) } : {}),
+      ...(normalizeSpark(object.spark) ? { spark: normalizeSpark(object.spark) } : {}),
       ...(text(object.prefix, 12) ? { prefix: text(object.prefix, 12) } : {}),
       ...(text(object.unit, 16) ? { unit: text(object.unit, 16) } : {}),
       ...(num(object.min) !== undefined ? { min: num(object.min) } : {}),
@@ -597,9 +607,10 @@ export function chartOption(
 ): EChartsOption {
   const base = {
     color: PALETTE,
-    animationDuration: 450,
-    textStyle: { fontSize: 11 },
-    tooltip: { confine: true },
+    animationDuration: 500,
+    animationEasing: 'cubicOut',
+    textStyle: { fontSize: 12 },
+    tooltip: { confine: true, textStyle: { fontSize: 12 } },
   }
 
   switch (kind) {
@@ -611,15 +622,36 @@ export function chartOption(
         name: item.name,
         data: item.data,
         ...(kind === 'bar'
-          ? { type: 'bar', barMaxWidth: 34, itemStyle: { borderRadius: [4, 4, 0, 0] } }
-          : { type: 'line', smooth: true, symbol: 'circle', symbolSize: 5, ...(kind === 'area' ? { areaStyle: { opacity: 0.16 } } : {}) }),
+          ? {
+              type: 'bar',
+              barMaxWidth: 34,
+              barCategoryGap: '38%',
+              itemStyle: { borderRadius: [5, 5, 0, 0] },
+              emphasis: { itemStyle: { shadowBlur: 14, shadowColor: 'rgba(2,6,23,0.35)' } },
+            }
+          : {
+              type: 'line',
+              smooth: true,
+              symbol: 'circle',
+              symbolSize: 5,
+              lineStyle: { width: 2 },
+              emphasis: { focus: 'series' },
+              ...(kind === 'area' ? { areaStyle: { opacity: 0.24 } } : {}),
+            }),
       }))
       return withOverrides(
         {
           ...base,
-          tooltip: { trigger: 'axis', confine: true },
-          legend: series.length > 1 ? { type: 'scroll', top: 0, itemWidth: 10, itemHeight: 8 } : undefined,
-          grid: { left: 10, right: 16, top: series.length > 1 ? 34 : 16, bottom: 6, containLabel: true },
+          tooltip: {
+            trigger: 'axis',
+            confine: true,
+            textStyle: { fontSize: 12 },
+            axisPointer: { type: 'line', lineStyle: { color: 'rgba(148,163,184,0.35)' } },
+          },
+          legend: series.length > 1
+            ? { type: 'scroll', top: 0, itemWidth: 12, itemHeight: 8, itemGap: 14, textStyle: { fontSize: 11 } }
+            : undefined,
+          grid: { left: 10, right: 16, top: series.length > 1 ? 36 : 16, bottom: 8, containLabel: true },
           xAxis: { type: 'category', data: xy.categories, axisTick: { show: false } },
           yAxis: { type: 'value', scale: true },
           series,
@@ -649,15 +681,15 @@ export function chartOption(
       return withOverrides(
         {
           ...base,
-          tooltip: { trigger: 'item', confine: true },
-          legend: { type: 'scroll', bottom: 0, itemWidth: 10, itemHeight: 8 },
+          tooltip: { trigger: 'item', confine: true, textStyle: { fontSize: 12 } },
+          legend: { type: 'scroll', bottom: 0, itemWidth: 12, itemHeight: 8, itemGap: 12, textStyle: { fontSize: 11 } },
           series: [
             {
               type: 'pie',
               radius: kind === 'donut' ? ['42%', '68%'] : '66%',
               center: ['50%', '46%'],
               data: items,
-              itemStyle: { borderRadius: 6, borderColor: 'rgba(11,13,23,0.65)', borderWidth: 2 },
+              itemStyle: { borderRadius: 6, borderWidth: 2 },
               label: {
                 show: showLabels,
                 position: 'inside',
@@ -693,9 +725,9 @@ export function chartOption(
               splitLine: { show: false },
               axisLabel: { show: false },
               anchor: { show: false },
-              pointer: { width: 4 },
-              title: { show: items.length > 0, offsetCenter: [0, '36%'], fontSize: 11 },
-              detail: { valueAnimation: true, fontSize: 22, offsetCenter: [0, '6%'], formatter: '{value}' },
+              pointer: { show: false },
+              title: { show: items.length > 0, offsetCenter: [0, '36%'], fontSize: 12 },
+              detail: { valueAnimation: true, fontSize: 26, offsetCenter: [0, '6%'], formatter: '{value}' },
               data: [{ value, name: items[0]?.name ?? '' }],
             },
           ],
@@ -708,7 +740,7 @@ export function chartOption(
       return withOverrides(
         {
           ...base,
-          tooltip: { trigger: 'item', confine: true },
+          tooltip: { trigger: 'item', confine: true, textStyle: { fontSize: 12 } },
           series: [
             {
               type: 'funnel',
@@ -719,7 +751,7 @@ export function chartOption(
               sort: 'descending',
               gap: 2,
               data: items,
-              label: { fontSize: 10 },
+              label: { fontSize: 11 },
             },
           ],
         },
@@ -751,7 +783,7 @@ export function chartOption(
         {
           ...base,
           tooltip: { position: 'top', confine: true },
-          grid: { left: 8, right: 16, top: 8, bottom: 44, containLabel: true },
+          grid: { left: 8, right: 16, top: 8, bottom: 46, containLabel: true },
           xAxis: { type: 'category', data: heat.x, splitArea: { show: true }, axisTick: { show: false } },
           yAxis: { type: 'category', data: heat.y, splitArea: { show: true }, axisTick: { show: false } },
           visualMap: {
@@ -761,8 +793,9 @@ export function chartOption(
             orient: 'horizontal',
             left: 'center',
             bottom: 0,
-            itemWidth: 10,
-            itemHeight: 80,
+            itemWidth: 12,
+            itemHeight: 100,
+            textStyle: { fontSize: 10 },
             inRange: { color: ['#0e7490', '#22d3ee', '#a5f3fc'] },
           },
           series: [{ type: 'heatmap', data: heat.values, label: { show: heat.values.length <= 80, fontSize: 9 } }],
@@ -779,9 +812,9 @@ export function chartOption(
           legend: { type: 'scroll', bottom: 0, itemWidth: 10, itemHeight: 8 },
           radar: {
             indicator: radar.indicators,
-            radius: '62%',
-            center: ['50%', '46%'],
-            axisName: { fontSize: 10 },
+            radius: '66%',
+            center: ['50%', '48%'],
+            axisName: { fontSize: 11 },
             splitNumber: 4,
           },
           series: [{ type: 'radar', data: radar.series }],
@@ -925,16 +958,16 @@ export function chartOption(
 
 const STAT_DEMO: Record<'en' | 'zh', DashboardWidget[]> = {
   en: [
-    { id: 'kpi-revenue', type: 'stat', title: 'Revenue', value: '¥1.28M', delta: 12.4, unit: 'MTD', x: 0, y: 0, w: 3, h: 2 },
-    { id: 'kpi-orders', type: 'stat', title: 'Orders', value: '48,210', delta: 8.1, x: 3, y: 0, w: 3, h: 2 },
-    { id: 'kpi-sla', type: 'stat', title: 'Uptime', value: '99.2', unit: '%', delta: 0.4, x: 6, y: 0, w: 3, h: 2 },
-    { id: 'kpi-latency', type: 'stat', title: 'p95 latency', value: '182', unit: 'ms', delta: -6.3, x: 9, y: 0, w: 3, h: 2 },
+    { id: 'kpi-revenue', type: 'stat', title: 'Revenue', value: '¥1.28M', delta: 12.4, unit: 'MTD', spark: [92, 98, 95, 103, 110, 108, 117, 121, 119, 126, 124, 128], x: 0, y: 0, w: 3, h: 2 },
+    { id: 'kpi-orders', type: 'stat', title: 'Orders', value: '48,210', delta: 8.1, spark: [38, 41, 39, 44, 42, 46, 45, 47, 46, 49, 48, 48], x: 3, y: 0, w: 3, h: 2 },
+    { id: 'kpi-sla', type: 'stat', title: 'Uptime', value: '99.2', unit: '%', delta: 0.4, spark: [98.6, 98.9, 99, 98.8, 99.1, 99.2, 99, 99.3, 99.2, 99.4, 99.3, 99.2], x: 6, y: 0, w: 3, h: 2 },
+    { id: 'kpi-latency', type: 'stat', title: 'p95 latency', value: '182', unit: 'ms', delta: -6.3, spark: [210, 204, 198, 201, 193, 190, 188, 186, 184, 183, 182, 182], x: 9, y: 0, w: 3, h: 2 },
   ],
   zh: [
-    { id: 'kpi-revenue', type: 'stat', title: '营收', value: '¥128 万', delta: 12.4, unit: '本月', x: 0, y: 0, w: 3, h: 2 },
-    { id: 'kpi-orders', type: 'stat', title: '订单', value: '48,210', delta: 8.1, x: 3, y: 0, w: 3, h: 2 },
-    { id: 'kpi-sla', type: 'stat', title: '可用性', value: '99.2', unit: '%', delta: 0.4, x: 6, y: 0, w: 3, h: 2 },
-    { id: 'kpi-latency', type: 'stat', title: 'p95 延迟', value: '182', unit: 'ms', delta: -6.3, x: 9, y: 0, w: 3, h: 2 },
+    { id: 'kpi-revenue', type: 'stat', title: '营收', value: '¥128 万', delta: 12.4, unit: '本月', spark: [92, 98, 95, 103, 110, 108, 117, 121, 119, 126, 124, 128], x: 0, y: 0, w: 3, h: 2 },
+    { id: 'kpi-orders', type: 'stat', title: '订单', value: '48,210', delta: 8.1, spark: [38, 41, 39, 44, 42, 46, 45, 47, 46, 49, 48, 48], x: 3, y: 0, w: 3, h: 2 },
+    { id: 'kpi-sla', type: 'stat', title: '可用性', value: '99.2', unit: '%', delta: 0.4, spark: [98.6, 98.9, 99, 98.8, 99.1, 99.2, 99, 99.3, 99.2, 99.4, 99.3, 99.2], x: 6, y: 0, w: 3, h: 2 },
+    { id: 'kpi-latency', type: 'stat', title: 'p95 延迟', value: '182', unit: 'ms', delta: -6.3, spark: [210, 204, 198, 201, 193, 190, 188, 186, 184, 183, 182, 182], x: 9, y: 0, w: 3, h: 2 },
   ],
 }
 

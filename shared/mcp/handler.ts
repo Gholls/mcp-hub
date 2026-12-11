@@ -1,6 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { createMcpServer, type AppHtmlResolver } from './server.ts'
 import { buildDiscoveryDocument } from './discovery.ts'
+import { getSkillResult, listSkillsResult } from './skills.ts'
 import { TOOLS } from '../tools.ts'
 
 const CORS_HEADERS: Record<string, string> = {
@@ -97,6 +98,53 @@ function landingPage(origin: string): string {
 </html>`
 }
 
+const SKILLS_METHODS = new Set(['skills/list', 'skills/get'])
+const INVALID_PARAMS = -32602
+
+function rpcId(payload: Record<string, unknown>): string | number | null {
+  const id = payload.id
+  return typeof id === 'string' || typeof id === 'number' ? id : null
+}
+
+function rpcError(id: string | number | null, message: string): Response {
+  return json({ jsonrpc: '2.0', id, error: { code: INVALID_PARAMS, message } })
+}
+
+async function answerSkillCall(payload: unknown): Promise<Response | undefined> {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return undefined
+  const request = payload as Record<string, unknown>
+  const method = request.method
+  if (typeof method !== 'string' || !SKILLS_METHODS.has(method)) return undefined
+
+  const id = rpcId(request)
+  if (method === 'skills/list') {
+    return json({ jsonrpc: '2.0', id, result: await listSkillsResult() })
+  }
+
+  const params = (request.params ?? {}) as Record<string, unknown>
+  const uri = typeof params.uri === 'string' ? params.uri : ''
+  if (!uri) return rpcError(id, 'skills/get requires params.uri')
+  const result = await getSkillResult(uri)
+  if (!result) return rpcError(id, `Unknown skill: ${uri}`)
+  return json({ jsonrpc: '2.0', id, result })
+}
+
+/**
+ * Answers SEP-2640 `skills/list` and `skills/get` before the Streamable HTTP
+ * transport sees the request. The official SDK has no schema for these
+ * extension methods, and both are stateless, so they are served directly here.
+ */
+async function handleSkillsRequest(request: Request): Promise<Response | undefined> {
+  let payload: unknown
+  try {
+    payload = JSON.parse(await request.text())
+  } catch {
+    return undefined
+  }
+  if (Array.isArray(payload)) return undefined
+  return answerSkillCall(payload)
+}
+
 /**
  * MCP endpoint handler. `/mcp` and `/mcp/sse` both speak Streamable HTTP (the
  * modern, stateless-friendly transport). A fresh server + transport are created
@@ -143,6 +191,11 @@ export async function handleMcpRequest(
         ...CORS_HEADERS,
       },
     })
+  }
+
+  if (request.method === 'POST' && (request.headers.get('content-type') ?? '').includes('application/json')) {
+    const skillsResponse = await handleSkillsRequest(request.clone())
+    if (skillsResponse) return skillsResponse
   }
 
   const server = createMcpServer(url.origin, resolveAppHtml)
