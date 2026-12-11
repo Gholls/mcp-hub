@@ -86,7 +86,7 @@ export default function ConicSectionsWidget({ locale, initial }: WidgetProps) {
         symbolSize: 9,
         itemStyle: { color: '#f43f5e' },
         data: curve.markers.map((m) => [m.x, m.y]),
-        label: { show: true, formatter: '{b}', color: '#fca5a5', position: 'top' },
+        label: { show: true, formatter: '{b}', color: '#f43f5e', position: 'top' },
       })
     }
     return {

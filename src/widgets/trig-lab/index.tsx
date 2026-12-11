@@ -100,9 +100,9 @@ function UnitCircle({ theta, onTheta }: { theta: number; onTheta: (v: number) =>
         dragging.current = false
       }}
     >
-      <line x1="12" y1={C} x2="228" y2={C} stroke="rgba(148,163,184,0.35)" />
-      <line x1={C} y1="12" x2={C} y2="228" stroke="rgba(148,163,184,0.35)" />
-      <circle cx={C} cy={C} r={R} fill="none" stroke="rgba(148,163,184,0.5)" />
+      <line x1="12" y1={C} x2="228" y2={C} stroke="var(--color-border-primary, rgba(148,163,184,0.35))" />
+      <line x1={C} y1="12" x2={C} y2="228" stroke="var(--color-border-primary, rgba(148,163,184,0.35))" />
+      <circle cx={C} cy={C} r={R} fill="none" stroke="var(--color-text-tertiary, rgba(148,163,184,0.5))" />
       <path
         d={`M ${C + 26} ${C} A 26 26 0 ${largeArc} 0 ${arcEnd.x} ${arcEnd.y}`}
         fill="none"
@@ -111,12 +111,12 @@ function UnitCircle({ theta, onTheta }: { theta: number; onTheta: (v: number) =>
       />
       <line x1={C} y1={C} x2={px} y2={C} stroke="#22d3ee" strokeWidth="2" />
       <line x1={px} y1={C} x2={px} y2={py} stroke="#f59e0b" strokeWidth="2" />
-      <line x1={C} y1={C} x2={px} y2={py} stroke="rgba(226,232,240,0.6)" strokeWidth="1.5" />
-      <circle cx={px} cy={py} r="5" fill="#e5e7eb" stroke="#0f172a" strokeWidth="1.5" />
-      <text x="216" y={C - 6} fill="#64748b" fontSize="11">
+      <line x1={C} y1={C} x2={px} y2={py} stroke="var(--color-text-primary, rgba(226,232,240,0.6))" strokeWidth="1.5" />
+      <circle cx={px} cy={py} r="5" fill="var(--color-text-primary, #e5e7eb)" stroke="var(--color-background-primary, #0f172a)" strokeWidth="1.5" />
+      <text x="216" y={C - 6} fill="var(--color-text-tertiary, #64748b)" fontSize="11">
         x
       </text>
-      <text x={C + 6} y="18" fill="#64748b" fontSize="11">
+      <text x={C + 6} y="18" fill="var(--color-text-tertiary, #64748b)" fontSize="11">
         y
       </text>
     </svg>

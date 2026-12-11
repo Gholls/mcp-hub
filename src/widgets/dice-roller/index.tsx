@@ -30,7 +30,7 @@ function Die({ value, sides }: { value: number; sides: number }) {
   return (
     <svg viewBox="0 0 100 100" className="h-14 w-14 rounded-xl border border-white/15 bg-ink-900 shadow-lg">
       {(PIPS[value] ?? []).map(([cx, cy], i) => (
-        <circle key={i} cx={cx} cy={cy} r="9" fill="#e5e7eb" />
+        <circle key={i} cx={cx} cy={cy} r="9" fill="var(--color-text-primary, #e5e7eb)" />
       ))}
     </svg>
   )

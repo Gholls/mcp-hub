@@ -179,7 +179,7 @@ export default function CronDebuggerWidget({ locale, initial }: WidgetProps) {
             ) : (
               regex.segments.map((seg, i) =>
                 seg.match ? (
-                  <mark key={i} className="rounded bg-brand-500/40 px-0.5 text-white">
+                  <mark key={i} className="match-highlight">
                     {seg.text}
                   </mark>
                 ) : (

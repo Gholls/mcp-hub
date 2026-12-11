@@ -104,7 +104,7 @@ export default function CssEffectsWidget({ locale, initial }: WidgetProps) {
           ))}
         </div>
 
-        <div className="grid place-items-center rounded-xl border border-white/8 bg-[#141b2b] py-10">
+        <div className="grid place-items-center rounded-xl border border-white/8 bg-ink-900/60 py-10">
           <div className="h-28 w-44" style={previewStyle} />
         </div>
 

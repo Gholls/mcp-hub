@@ -74,7 +74,7 @@ function LatencyChart({ samples }: { samples: UptimeSample[] }) {
           x2={width - pad}
           y1={pad + f * (height - pad * 2)}
           y2={pad + f * (height - pad * 2)}
-          stroke="rgba(255,255,255,0.06)"
+          stroke="var(--color-border-secondary, rgba(255,255,255,0.06))"
           strokeWidth="1"
         />
       ))}

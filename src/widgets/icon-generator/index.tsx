@@ -511,7 +511,7 @@ export default function IconGeneratorWidget({ locale, initial }: WidgetProps) {
                 <span className={`text-[11px] ${bgState.enabled ? 'text-slate-300' : 'text-slate-500'}`}>{bgState.enabled ? d.on : d.off}</span>
                 <span className="relative inline-flex">
                   <input type="checkbox" checked={bgState.enabled} onChange={(event) => setBgState((current) => ({ ...current, enabled: event.target.checked }))} aria-label={d.background} className="peer sr-only" />
-                  <span aria-hidden="true" className="relative block h-4 w-7 rounded-full bg-ink-600 transition peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-ink-950 after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-3" />
+                  <span aria-hidden="true" className="relative block h-4 w-7 rounded-full bg-ink-600 transition peer-checked:bg-brand-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-ink-950 after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-[#ffffff] after:transition peer-checked:after:translate-x-3" />
                 </span>
               </div>
             </Field>

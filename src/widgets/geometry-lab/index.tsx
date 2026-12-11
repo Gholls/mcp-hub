@@ -227,7 +227,7 @@ export default function GeometryLabWidget({ locale }: WidgetProps) {
               }}
             >
               {Array.from({ length: WORLD + 1 }, (_, i) => (
-                <g key={i} stroke="rgba(255,255,255,0.06)">
+                <g key={i} stroke="var(--color-border-secondary, rgba(255,255,255,0.06))">
                   <line x1={sx(i)} y1={sy(0)} x2={sx(i)} y2={sy(WORLD)} />
                   <line x1={sx(0)} y1={sy(i)} x2={sx(WORLD)} y2={sy(i)} />
                 </g>
@@ -239,7 +239,7 @@ export default function GeometryLabWidget({ locale }: WidgetProps) {
                   {tri.map((p, i) => {
                     const mid = { x: (p.x + tri[(i + 1) % 3].x) / 2, y: (p.y + tri[(i + 1) % 3].y) / 2 }
                     return (
-                      <text key={i} x={sx(mid.x)} y={sy(mid.y) - 6} fill="#94a3b8" fontSize="11" textAnchor="middle">
+                      <text key={i} x={sx(mid.x)} y={sy(mid.y) - 6} fill="var(--color-text-tertiary, #94a3b8)" fontSize="11" textAnchor="middle">
                         {fmt(triM.sides[(i + 2) % 3])}
                       </text>
                     )
@@ -253,7 +253,7 @@ export default function GeometryLabWidget({ locale }: WidgetProps) {
                   {quad.map((p, i) => {
                     const mid = { x: (p.x + quad[(i + 1) % 4].x) / 2, y: (p.y + quad[(i + 1) % 4].y) / 2 }
                     return (
-                      <text key={i} x={sx(mid.x)} y={sy(mid.y) - 6} fill="#94a3b8" fontSize="11" textAnchor="middle">
+                      <text key={i} x={sx(mid.x)} y={sy(mid.y) - 6} fill="var(--color-text-tertiary, #94a3b8)" fontSize="11" textAnchor="middle">
                         {fmt(quadSides[i])}
                       </text>
                     )
@@ -272,7 +272,7 @@ export default function GeometryLabWidget({ locale }: WidgetProps) {
               ) : null}
 
               {handles.map((h, i) => (
-                <circle key={i} cx={sx(h.x)} cy={sy(h.y)} r="6" fill="#e5e7eb" stroke="#0f172a" strokeWidth="2" className="cursor-grab" />
+                <circle key={i} cx={sx(h.x)} cy={sy(h.y)} r="6" fill="var(--color-text-primary, #e5e7eb)" stroke="var(--color-background-primary, #0f172a)" strokeWidth="2" className="cursor-grab" />
               ))}
             </svg>
             <div className="flex w-full items-center justify-between">

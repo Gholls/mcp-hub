@@ -45,6 +45,57 @@ body[data-embed='true'] {
   background: var(--color-background-primary, #070a12);
 }
 
+/*
+ * Fallbacks for hosts that declare `theme: "light"` without sending style
+ * variables. Host-provided variables are applied inline on <html>, so they
+ * always take precedence over these declarations.
+ */
+html[data-host-theme='light'] {
+  --color-background-primary: #f6f7fb;
+  --color-background-secondary: #ffffff;
+  --color-background-tertiary: #eef1f7;
+  --color-border-primary: #d5dbe6;
+  --color-border-secondary: #e3e7ef;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-tertiary: #64748b;
+  color-scheme: light;
+
+  --color-brand-100: #312e81;
+  --color-brand-200: #3730a3;
+  --color-brand-300: #4338ca;
+  --color-brand-400: #4f46e5;
+  --color-accent-300: #0e7490;
+  --color-accent-400: #0891b2;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-rose-400: #e11d48;
+  --color-amber-100: #78350f;
+  --color-amber-300: #b45309;
+  --color-amber-400: #d97706;
+}
+
+html[data-host-theme='light'] body {
+  background:
+    radial-gradient(1100px 560px at 50% -12%, rgba(99, 102, 241, 0.1), transparent 62%),
+    radial-gradient(900px 520px at 100% -8%, rgba(6, 182, 212, 0.06), transparent 55%),
+    var(--color-background-primary);
+}
+
+html[data-host-theme='light'] .text-white:is(
+    [class*='bg-brand-'],
+    [class*='bg-accent-'],
+    [class*='bg-emerald-'],
+    [class*='bg-rose-'],
+    [class*='bg-amber-'],
+    [class*='from-brand-'],
+    [class*='from-accent-']
+  ) {
+  color: #ffffff;
+}
+
 .card-surface {
   background: var(
     --color-background-secondary,
@@ -56,15 +107,22 @@ body[data-embed='true'] {
   color: #0b0f19;
 }
 
+.match-highlight {
+  border-radius: 3px;
+  padding: 0 2px;
+  background: color-mix(in srgb, var(--color-brand-500, #6366f1) 30%, transparent);
+  color: var(--color-text-primary, #f1f5f9);
+}
+
 .md-preview {
   font-size: 0.875rem;
   line-height: 1.7;
-  color: #cbd5e1;
+  color: var(--color-text-secondary, #cbd5e1);
 }
 .md-preview h1,
 .md-preview h2,
 .md-preview h3 {
-  color: #fff;
+  color: var(--color-text-primary, #fff);
   font-weight: 600;
   margin: 1em 0 0.4em;
 }
@@ -75,31 +133,31 @@ body[data-embed='true'] {
 .md-preview ul,
 .md-preview ol { margin: 0.5em 0; padding-left: 1.3em; }
 .md-preview li { margin: 0.2em 0; }
-.md-preview a { color: #818cf8; text-decoration: none; }
+.md-preview a { color: var(--color-brand-400, #818cf8); text-decoration: none; }
 .md-preview a:hover { text-decoration: underline; }
 .md-preview code {
   font-family: var(--font-mono);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--color-text-primary, #fff) 8%, transparent);
   padding: 0.1em 0.35em;
   border-radius: 4px;
   font-size: 0.85em;
-  color: #a5b4fc;
+  color: var(--color-brand-300, #a5b4fc);
 }
 .md-preview pre {
-  background: #0b0f19;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-background-tertiary, #0b0f19);
+  border: 1px solid color-mix(in srgb, var(--color-text-primary, #fff) 12%, transparent);
   border-radius: 10px;
   padding: 12px 14px;
   overflow: auto;
 }
-.md-preview pre code { background: none; padding: 0; color: #cbd5e1; }
+.md-preview pre code { background: none; padding: 0; color: var(--color-text-secondary, #cbd5e1); }
 .md-preview blockquote {
-  border-left: 3px solid rgba(129, 140, 248, 0.5);
+  border-left: 3px solid color-mix(in srgb, var(--color-brand-400, #818cf8) 55%, transparent);
   margin: 0.5em 0;
   padding-left: 0.9em;
-  color: #94a3b8;
+  color: var(--color-text-tertiary, #94a3b8);
 }
-.md-preview hr { border: none; border-top: 1px solid rgba(255, 255, 255, 0.1); margin: 1em 0; }
+.md-preview hr { border: none; border-top: 1px solid color-mix(in srgb, var(--color-text-primary, #fff) 12%, transparent); margin: 1em 0; }
 
 ::selection {
   background: rgba(99, 102, 241, 0.4);

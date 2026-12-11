@@ -116,11 +116,11 @@ function Radar({ result }: { result: BaziResult }) {
             return `${center + Math.cos(angle) * radius * f},${center + Math.sin(angle) * radius * f}`
           }).join(' ')}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="var(--color-border-secondary, rgba(255,255,255,0.08))"
         />
       ))}
       {points.map((p) => (
-        <line key={p.element} x1={center} y1={center} x2={p.ax} y2={p.ay} stroke="rgba(255,255,255,0.08)" />
+        <line key={p.element} x1={center} y1={center} x2={p.ax} y2={p.ay} stroke="var(--color-border-secondary, rgba(255,255,255,0.08))" />
       ))}
       <polygon points={polygon} fill="rgba(99,102,241,0.28)" stroke="#818cf8" strokeWidth="1.5" />
       {points.map((p) => (

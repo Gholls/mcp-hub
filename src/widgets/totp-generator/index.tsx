@@ -55,7 +55,7 @@ export default function TotpGeneratorWidget({ locale }: WidgetProps) {
         <div className="flex items-center gap-4">
           <div className="relative h-24 w-24 flex-shrink-0">
             <svg viewBox="0 0 42 42" className="h-24 w-24 -rotate-90">
-              <circle cx="21" cy="21" r="15.9" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--color-border-primary, rgba(255,255,255,0.08))" strokeWidth="4" />
               <circle cx="21" cy="21" r="15.9" fill="none" stroke="#22d3ee" strokeWidth="4" strokeDasharray={`${pct} ${100 - pct}`} />
             </svg>
             <div className="absolute inset-0 grid place-items-center font-mono text-lg text-slate-300">{remaining}</div>

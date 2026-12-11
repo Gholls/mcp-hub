@@ -415,7 +415,7 @@ export default function DataCockpitWidget({ locale, initial }: WidgetProps) {
   const note = hasSource ? d.mcpNote : d.inline
 
   return (
-    <div className="card-surface relative overflow-hidden rounded-2xl border border-white/10 shadow-[0_22px_60px_-24px_rgba(0,0,0,0.95)]">
+    <div className="card-surface relative overflow-hidden rounded-2xl border border-white/10 shadow-2xl">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/70 to-transparent" />
 
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/8 bg-white/[0.04] px-4 py-3">

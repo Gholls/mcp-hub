@@ -37,7 +37,7 @@ export default function QrGeneratorWidget({ locale, initial }: WidgetProps) {
   return (
     <WidgetShell title={d.title} icon="⬛" footer={d.note}>
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-        <div className="grid h-60 w-60 flex-shrink-0 place-items-center rounded-xl border border-white/10 bg-white p-2">
+        <div className="grid h-60 w-60 flex-shrink-0 place-items-center rounded-xl border border-white/10 bg-[#ffffff] p-2">
           {dataUrl ? <img src={dataUrl} alt="QR" className="h-full w-full" /> : <span className="text-xs text-slate-400">—</span>}
         </div>
         <div className="flex w-full flex-1 flex-col gap-3">
