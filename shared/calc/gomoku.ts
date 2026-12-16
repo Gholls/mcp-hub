@@ -34,6 +34,11 @@ export function rcToCoord(r: number, c: number): string {
   return `${COLUMNS[c] ?? '?'}${r + 1}`
 }
 
+/** Serializes a move list back to the comma-separated tool format. */
+export function movesToString(moves: Coord[]): string {
+  return moves.map((mv) => rcToCoord(mv.r, mv.c)).join(',')
+}
+
 export function emptyBoard(size = DEFAULT_SIZE): Stone[][] {
   return Array.from({ length: size }, () => Array.from({ length: size }, () => 0 as Stone))
 }
@@ -61,6 +66,20 @@ export function parseMoves(moves: string, size = DEFAULT_SIZE): ParsedGame {
     placed.push(rc)
   }
   return { board, moves: placed, size }
+}
+
+/**
+ * Accepts a host-supplied move list only when it legally extends the local
+ * game, so stale or divergent tool calls cannot rewind or fork the board.
+ */
+export function mergeMoves(current: Coord[], incoming: Coord[], size = DEFAULT_SIZE): Coord[] | null {
+  if (incoming.length <= current.length) return null
+  for (let i = 0; i < current.length; i++) {
+    if (current[i].r !== incoming[i].r || current[i].c !== incoming[i].c) return null
+  }
+  const parsed = parseMoves(movesToString(incoming), size)
+  if (parsed.error) return null
+  return parsed.moves
 }
 
 const DIRECTIONS: [number, number][] = [

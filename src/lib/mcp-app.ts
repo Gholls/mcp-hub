@@ -11,6 +11,8 @@ export interface McpAppBridge {
   hostContext?: McpUiHostContext
   /** Arguments the host passed to the tool call that produced this view. */
   toolInput?: Record<string, unknown>
+  /** Latest tool result delivered by the host for this view. */
+  toolResult?: CallToolResult
   /** Call a tool exposed by the MCP server through the host. */
   callTool: (name: string, args: Record<string, unknown>) => Promise<CallToolResult>
   /** Send a user-visible message back to the conversation. */
@@ -21,6 +23,8 @@ export interface McpAppBridge {
   canSample: boolean
   /** Ask the host's LLM for a completion (returns the text content). */
   sample: (prompt: string, opts?: { maxTokens?: number; system?: string }) => Promise<string>
+  /** Update the host model's context without posting a chat message. */
+  updateModelContext: (text: string, structured?: Record<string, unknown>) => Promise<void>
 }
 
 function isEmbedded(): boolean {
@@ -42,6 +46,7 @@ export function useMcpApp(): McpAppBridge {
   const [canSample, setCanSample] = useState(false)
   const [hostContext, setHostContext] = useState<McpUiHostContext>()
   const [toolInput, setToolInput] = useState<Record<string, unknown>>()
+  const [toolResult, setToolResult] = useState<CallToolResult>()
   const [embedded] = useState(isEmbedded)
 
   useEffect(() => {
@@ -56,6 +61,9 @@ export function useMcpApp(): McpAppBridge {
 
     app.addEventListener('toolinput', (params) => {
       setToolInput(params.arguments as Record<string, unknown>)
+    })
+    app.addEventListener('toolresult', (params) => {
+      setToolResult(params)
     })
     app.addEventListener('hostcontextchanged', (params) => {
       setHostContext((prev) => ({ ...prev, ...params }))
@@ -125,16 +133,27 @@ export function useMcpApp(): McpAppBridge {
     return content.type === 'text' ? content.text.trim() : ''
   }, [])
 
+  const updateModelContext = useCallback<McpAppBridge['updateModelContext']>(async (text, structured) => {
+    const app = appRef.current
+    if (!app) return
+    await app.updateModelContext({
+      content: [{ type: 'text', text }],
+      ...(structured ? { structuredContent: structured } : {}),
+    })
+  }, [])
+
   return {
     connected,
     canSample,
     embedded,
     hostContext,
     toolInput,
+    toolResult,
     callTool,
     sendMessage,
     openLink,
     sample,
+    updateModelContext,
   }
 }
 
@@ -149,6 +168,7 @@ export const NOOP_BRIDGE: McpAppBridge = {
   sample: async () => {
     throw new Error('Not running inside an MCP host')
   },
+  updateModelContext: async () => undefined,
   sendMessage: async () => undefined,
   openLink: async (url) => {
     window.open(url, '_blank', 'noopener')

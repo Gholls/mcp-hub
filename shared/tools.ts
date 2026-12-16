@@ -410,7 +410,7 @@ export const gomokuTool: ToolMeta = {
     zh: '与你的宿主 AI 下五子棋。卡片负责任意棋盘、落子规则与胜负判定。',
   },
   mcpDescription:
-    'Gomoku (five in a row) board game. This tool provides the board, move validation and win detection; the opponent moves are made by the host application\'s own AI. Inputs: `moves` (comma-separated coordinates in play order, black first, e.g. "H8,H9,I9"), `humanColor` ("black" or "white", default "black") and `size` (board size, default 15). Returns the board state, whose turn it is, and the winner if the game has ended. Use this when a user wants to play five-in-a-row against the assistant.',
+    'Gomoku (five in a row) board game. This tool provides the board, move validation and win detection; the opponent moves are made by the host application\'s own AI. Inputs: `moves` (comma-separated coordinates in play order, black first, e.g. "H8,H9,I9"), `humanColor` ("black" or "white", default "black") and `size` (board size, default 15). To play a stone, call this tool again with the complete `moves` list: the existing moves plus your new coordinate (for example "H8,H9,I9" becomes "H8,H9,I9,J8"). A stale, shorter or forked list is ignored by the open card. Returns the board state, whose turn it is, and the winner if the game has ended. Use this when a user wants to play five-in-a-row against the assistant.',
   category: 'Games',
   icon: '⚫',
   tags: ['game', 'gomoku', 'five-in-a-row', 'board'],
@@ -426,7 +426,8 @@ export const gomokuTool: ToolMeta = {
     properties: {
       moves: {
         type: 'string',
-        description: 'Comma-separated coordinates in play order (black first), e.g. "H8,H9,I9".',
+        description:
+          'Comma-separated coordinates in play order (black first), e.g. "H8,H9,I9". To place a stone, append your coordinate to the current list and call the tool again; do not send only your own move.',
       },
       humanColor: {
         type: 'string',

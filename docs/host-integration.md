@@ -225,6 +225,7 @@ iframe.contentWindow.postMessage(msg, '<guest-origin-or-*>')
 | `ui/open-link` | `{ url }` | `{ isError?: boolean }` |
 | `ui/request-display-mode` | `{ mode: "inline"\|"pip"\|"fullscreen" }` | `{ mode }` |
 | `ui/download-file` | `{ contents:[...] }` | `{ isError?: boolean }` |
+| `ui/update-model-context` | `{ content?: ContentBlock[], structuredContent?: object }` | `{}` (refresh the model's context without posting a chat message) |
 
 **Host → Guest (notifications the host pushes to the widget)**
 
@@ -269,6 +270,27 @@ iframe.contentWindow.postMessage(msg, '<guest-origin-or-*>')
 
 > The widget reads `hostContext.locale` (falls back to `toolInput.locale`) to
 > pick its UI language, and uses `autoResize` to report height.
+
+### Playing against the assistant (gomoku)
+
+Some cards cannot answer on their own: they need the assistant to *act*. Gomoku
+is the reference case. The card owns the board, validation and win detection,
+but a stone only lands when the assistant calls the `gomoku` tool again with the
+complete move list (`moves="H8,H9,I9,J8"` — existing moves plus the new
+coordinate). Two host behaviors make that loop work:
+
+1. **Deliver tool updates to the open view.** Forward `ui/notifications/tool-input`
+   and `ui/notifications/tool-result` for the new call. The card accepts a move
+   list only when it extends the position already on the board; stale, shorter
+   or forked lists are ignored, so a late notification cannot rewind the game.
+2. **Apply `ui/update-model-context`.** The card publishes the position, whose
+   turn it is and the exact `moves` string to use after every move. Feeding that
+   into the model's context is what lets the assistant answer with a valid tool
+   call instead of a text-only reply.
+
+If your host advertises the `sampling` capability, the card uses
+`sampling/createMessage` first and places the returned coordinate itself; the
+tool-call loop above is the fallback for hosts without sampling.
 
 ---
 

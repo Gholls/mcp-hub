@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Gomoku vs the host AI**: a stone now actually lands when the assistant plays. Hosts without `sampling` were told to “reply with only a coordinate”, which the card never saw, so the AI could not move. The card now asks the agent to call the `gomoku` tool again with the full move list, syncs `tool-input` / `tool-result` updates back onto the board (accepting only lists that extend the current position), and publishes the position through `ui/update-model-context` so the next turn starts from the real board. The tool description and `moves` schema document the append-and-call protocol.
+
 ### Added
 
 - **Skills over MCP** (`io.modelcontextprotocol/skills`, SEP-2640): the server now serves two Agent Skills — `compose-dashboard` (chart selection, layout recipes, KPI design, plus a `references/chart-shapes.md` file covering all 18 cockpit kinds) and `style-echarts` (theme-safe, CSP-safe option styling). `skills/list` / `skills/get` are answered on `/mcp`, skill files are readable through `resources/read` under `skill://…`, and the extension is advertised in `initialize`, `resources/list` and `/.well-known/mcp.json`.

@@ -7,6 +7,8 @@ import {
   coordToRC,
   emptyBoard,
   gameState,
+  mergeMoves,
+  movesToString,
   parseMoves,
   pickLegalMove,
   rcToCoord,
@@ -127,5 +129,26 @@ describe('pickLegalMove', () => {
   it('returns null when nothing is legal', () => {
     const board = emptyBoard()
     expect(pickLegalMove('hello there', board)).toBeNull()
+  })
+})
+
+describe('host move sync', () => {
+  it('serializes moves back to the tool format', () => {
+    expect(movesToString([{ r: 7, c: 7 }, { r: 8, c: 7 }])).toBe('H8,H9')
+  })
+  it('accepts a host list that extends the local position', () => {
+    const current = parseMoves('H8,H9').moves
+    const incoming = parseMoves('H8,H9,I9').moves
+    expect(mergeMoves(current, incoming)).toEqual(incoming)
+  })
+  it('accepts the opening move on an empty board', () => {
+    expect(mergeMoves([], parseMoves('H8').moves)).toEqual([{ r: 7, c: 7 }])
+  })
+  it('ignores equal, stale, divergent and illegal lists', () => {
+    const current = parseMoves('H8,H9').moves
+    expect(mergeMoves(current, parseMoves('H8,H9').moves)).toBeNull()
+    expect(mergeMoves(current, parseMoves('H8').moves)).toBeNull()
+    expect(mergeMoves(current, parseMoves('H8,I9,J9').moves)).toBeNull()
+    expect(mergeMoves(current, parseMoves('H8,H9,H9').moves)).toBeNull()
   })
 })

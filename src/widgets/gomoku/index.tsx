@@ -7,6 +7,9 @@ import {
   colorOf,
   coordToRC,
   DEFAULT_SIZE,
+  mergeMoves,
+  movesToString,
+  parseMoves,
   pickLegalMove,
   rcToCoord,
   stoneOf,
@@ -28,7 +31,7 @@ const T: Record<Locale, Dict> = {
     ai: 'AI',
     yourTurn: 'Your turn ({color})',
     aiTurn: 'AI is thinking…',
-    aiWaiting: 'Waiting for the AI… tap an empty cell to place its move',
+    aiWaiting: 'Waiting for the host AI to move… you can also tap a cell to place its stone.',
     hostTurn: 'Your turn — tap any cell',
     youWin: 'You win! 🎉',
     aiWin: 'The AI wins.',
@@ -39,10 +42,10 @@ const T: Record<Locale, Dict> = {
     white: 'White',
     noHost: 'Outside an AI host — two-player practice mode. Open this card inside an MCP client to play against its AI.',
     noSampling:
-      'This host cannot answer automatically; the position was sent to the chat. Tap the board to place the AI’s move.',
-    thinkingFailed: 'The AI did not return a valid move; please play for it.',
+      'This host cannot answer automatically; it was asked to call the gomoku tool with its move. You can also tap a cell to play for it.',
+    thinkingFailed: 'The AI did not return a legal move — tap a cell to play for it.',
     last: 'Last',
-    note: 'The board, move validation and win detection run here; the opponent moves come from your host AI.',
+    note: 'The board, move validation and win detection run here; your host AI places its stones through the gomoku tool.',
   },
   zh: {
     title: '五子棋 · 与 AI 对战',
@@ -50,7 +53,7 @@ const T: Record<Locale, Dict> = {
     ai: 'AI',
     yourTurn: '轮到你（{color}）',
     aiTurn: 'AI 思考中…',
-    aiWaiting: '等待 AI… 点击空格落下它的一子',
+    aiWaiting: '等待宿主 AI 落子… 你也可以点击棋盘替它落子。',
     hostTurn: '轮到你 — 点击任意格',
     youWin: '你赢了！🎉',
     aiWin: 'AI 获胜。',
@@ -60,10 +63,10 @@ const T: Record<Locale, Dict> = {
     black: '黑棋',
     white: '白棋',
     noHost: '当前不在 AI 宿主中 — 双人练习模式。在 MCP 客户端里打开本卡片即可与它的 AI 对战。',
-    noSampling: '该宿主无法自动应答，已把局面发送到对话。请点击棋盘替 AI 落子。',
-    thinkingFailed: 'AI 未返回合法落子，请替它落子。',
+    noSampling: '该宿主无法自动应答，已请求它调用 gomoku 工具落子。你也可以点击棋盘替它落子。',
+    thinkingFailed: 'AI 未返回合法落子 — 点击棋盘替它落子。',
     last: '最新',
-    note: '棋盘、规则与胜负判定在本卡片内完成；对手由你的宿主 AI 落子。',
+    note: '棋盘、规则与胜负判定在本卡片内完成；宿主 AI 通过 gomoku 工具落子。',
   },
 }
 
@@ -123,6 +126,7 @@ export default function GomokuWidget({ locale, initial }: WidgetProps) {
   const sessionRef = useRef(0)
 
   const board = useMemo(() => buildGrid(size, moves), [size, moves])
+  const movesStr = useMemo(() => movesToString(moves), [moves])
 
   const nextColor = colorOf(moves.length)
   const lastMove = moves.length ? moves[moves.length - 1] : null
@@ -152,15 +156,14 @@ export default function GomokuWidget({ locale, initial }: WidgetProps) {
       try {
         const grid = buildGrid(size, currentMoves)
         const aiColor: Color = colorOf(currentMoves.length)
-        const prompt =
+        const base =
           `You are playing Gomoku (five in a row) on a ${size}x${size} board. ` +
           `You are ${aiColor === 'black' ? 'Black (X)' : 'White (O)'}. It is your turn.\n\n` +
           `Board (columns A-${String.fromCharCode(64 + size)}, rows 1-${size}); ` +
-          `[X] marks the last move:\n${boardToText(grid, currentMoves[currentMoves.length - 1] ?? null)}\n\n` +
-          `Reply with ONLY your move as a coordinate like H8. No explanation.`
+          `[X] marks the last move:\n${boardToText(grid, currentMoves[currentMoves.length - 1] ?? null)}`
 
         if (mcp.canSample) {
-          const answer = await mcp.sample(prompt, {
+          const answer = await mcp.sample(`${base}\n\nReply with ONLY your move as a coordinate like H8. No explanation.`, {
             maxTokens: 24,
             system: 'You are a strong Gomoku engine. Output only one coordinate.',
           })
@@ -175,8 +178,12 @@ export default function GomokuWidget({ locale, initial }: WidgetProps) {
           return
         }
 
-        // Fallback: ask the host conversation; the human places the AI's move.
-        await mcp.sendMessage(prompt)
+        const soFar = movesToString(currentMoves)
+        await mcp.sendMessage(
+          `${base}\n\nPlace your stone by calling the gomoku tool with the full move list:\n` +
+            `moves="${soFar ? `${soFar},` : ''}<coordinate>" — replace <coordinate> with an empty intersection.\n` +
+            `humanColor="${humanColor}", size=${size}. Do not reply with text alone; the board only updates from that tool call.`,
+        )
         if (session !== sessionRef.current) return
         setNotice(mcp.connected ? d.noSampling : d.noHost)
         setAwaitingManual(true)
@@ -189,8 +196,53 @@ export default function GomokuWidget({ locale, initial }: WidgetProps) {
         setThinking(false)
       }
     },
-    [d, mcp, size],
+    [d, humanColor, mcp, size],
   )
+
+  const hostMoves = useMemo(() => {
+    const fromInput = typeof mcp.toolInput?.moves === 'string' ? mcp.toolInput.moves : ''
+    const structured = mcp.toolResult?.structuredContent
+    const fromResult = Array.isArray(structured?.moves)
+      ? (structured.moves as unknown[]).filter((move): move is string => typeof move === 'string').join(',')
+      : ''
+    return [fromInput, fromResult].filter(Boolean)
+  }, [mcp.toolInput, mcp.toolResult])
+
+  useEffect(() => {
+    for (const raw of hostMoves) {
+      const parsed = parseMoves(raw, size)
+      if (parsed.error || parsed.moves.length === 0) continue
+      const merged = mergeMoves(moves, parsed.moves, size)
+      if (!merged) continue
+      sessionRef.current += 1
+      busyRef.current = false
+      setMoves(merged)
+      setThinking(false)
+      setAwaitingManual(false)
+      setNotice('')
+      return
+    }
+  }, [hostMoves, moves, size])
+
+  const { embedded, connected, updateModelContext } = mcp
+
+  useEffect(() => {
+    if (!embedded || !connected) return
+    const position = movesStr || 'none yet'
+    const turn = gameOver
+      ? winner
+        ? `Game over — ${winner} wins.`
+        : 'Game over — draw.'
+      : `Next to move: ${nextColor}${nextColor === humanColor ? ' (human)' : ' (host AI)'}.`
+    const instruction =
+      !gameOver && nextColor !== humanColor
+        ? `Place your stone by calling the gomoku tool with the full move list: moves="${movesStr ? `${movesStr},` : ''}<coordinate>". Do not reply with text alone.`
+        : ''
+    void updateModelContext(
+      `Gomoku ${size}x${size}. Moves in play order: ${position}. ${turn}${instruction ? ` ${instruction}` : ''}`,
+      { game: 'gomoku', size, humanColor, moves: movesStr, nextColor, winner, gameOver },
+    ).catch(() => undefined)
+  }, [connected, embedded, updateModelContext, movesStr, gameOver, winner, nextColor, humanColor, size])
 
   const playAt = useCallback(
     (r: number, c: number) => {
@@ -232,14 +284,16 @@ export default function GomokuWidget({ locale, initial }: WidgetProps) {
     setNotice('')
   }
 
-  // If the human plays White, the AI opens the game (also after a reset).
+  // Whenever it is the host AI's turn — including the first tool call — ask it
+  // to move: sampling when the host supports it, otherwise a message that tells
+  // the agent to call the gomoku tool with its coordinate.
   useEffect(() => {
-    if (humanColor !== 'white') return
+    if (gameOver || humanTurn) return
     if (!mcp.embedded || !mcp.connected) return
-    if (moves.length !== 0 || thinking || awaitingManual || busyRef.current) return
-    void aiMove([])
+    if (thinking || awaitingManual || busyRef.current) return
+    void aiMove(moves)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [humanColor, mcp.embedded, mcp.connected, moves.length])
+  }, [gameOver, humanTurn, moves, thinking, awaitingManual, mcp.embedded, mcp.connected])
 
   const status = gameOver
     ? winner === humanColor
